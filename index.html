@@ -144,7 +144,8 @@ details.card > summary .sm{
 /* ---- tables ---- */
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding:0 8px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
-th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;padding-left:14px}
+.lrow td.num{white-space:nowrap}
 td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border-bottom:none}
 td .why{display:block;font-size:11.5px;color:var(--ink-3)}
@@ -152,8 +153,10 @@ td .why{display:block;font-size:11.5px;color:var(--ink-3)}
 tfoot td{border-top:2px solid var(--ink);border-bottom:none;padding-top:11px;font-weight:600}
 
 .lrow td{cursor:pointer}
-.lrow[aria-current="true"]{background:var(--accent-soft)}
-.lrow[aria-current="true"] td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.lrow[aria-current="true"] td{background:var(--surface-2)}
+.lrow[aria-current="true"] td:first-child{border-left:2px solid var(--accent)}
+.lrow[aria-current="true"] input{background:var(--surface)}
+.lrow td:first-child{border-left:2px solid transparent}
 .lrow input{
   font-family:var(--mono);font-size:13.5px;padding:5px 7px;width:100%;min-width:62px;text-align:right;
   border:1px solid transparent;border-radius:5px;background:var(--surface-2);color:var(--ink);font-variant-numeric:tabular-nums;
@@ -161,8 +164,9 @@ tfoot td{border-top:2px solid var(--ink);border-bottom:none;padding-top:11px;fon
 .lrow input.lbl{text-align:left;font-family:var(--body);min-width:92px}
 .lrow input:hover{border-color:var(--line)}
 .lrow input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
-.best{display:inline-block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;
-  background:var(--good-soft);color:var(--good);padding:2px 7px;border-radius:999px;margin-left:7px}
+.best{display:inline-block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;
+  font-family:var(--body);background:var(--good-soft);color:var(--good);
+  padding:1px 6px;border-radius:999px;margin-right:7px;vertical-align:1px}
 .xbtn{border:none;background:none;color:var(--ink-3);cursor:pointer;font-size:15px;padding:2px 5px;border-radius:4px}
 .xbtn:hover{color:var(--accent);background:var(--accent-soft)}
 .addbtn{
@@ -578,13 +582,16 @@ function renderLayouts(p){
     tr.appendChild(cell(L.hours, "hours", "0.25"));
 
     var td5=document.createElement("td"); td5.className="num"; td5.textContent=inr(c.unit);
-    if(L.id===best && p.layouts.length>1){
-      var tag=document.createElement("span"); tag.className="best"; tag.textContent="best"; td5.appendChild(tag);
-    }
     tr.appendChild(td5);
 
     var td6=document.createElement("td"); td6.className="num"; td6.textContent=inr(profPlate); tr.appendChild(td6);
-    var td7=document.createElement("td"); td7.className="num"; td7.textContent=inr(perHr); tr.appendChild(td7);
+
+    var td7=document.createElement("td"); td7.className="num";
+    if(L.id===best && p.layouts.length>1){
+      var tag=document.createElement("span"); tag.className="best"; tag.textContent="best"; td7.appendChild(tag);
+    }
+    td7.appendChild(document.createTextNode(inr(perHr)));
+    tr.appendChild(td7);
 
     var td8=document.createElement("td");
     if(p.layouts.length>1){

@@ -8,20 +8,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout: two columns — inputs left, costed result right; stacks at 900px. */
+/* Layout: saved prints in a left rail, one print's pricing in the main column. */
 :root{
-  --bg:#e9ecef;
-  --surface:#ffffff;
-  --surface-2:#f2f4f6;
-  --ink:#161b21;
-  --ink-2:#55606b;
-  --ink-3:#8a949e;
-  --line:#d3d9df;
-  --accent:#d4541c;        /* filament orange */
-  --accent-soft:#fbe9e0;
-  --good:#0d7a66;          /* profit teal */
-  --good-soft:#dff0eb;
-  --warn:#9a6a00;
+  --bg:#e9ecef; --surface:#ffffff; --surface-2:#f2f4f6; --rail:#dfe4e9;
+  --ink:#161b21; --ink-2:#55606b; --ink-3:#8a949e; --line:#d3d9df;
+  --accent:#d4541c; --accent-soft:#fbe9e0;
+  --good:#0d7a66; --good-soft:#dff0eb; --warn:#9a6a00;
   --display:'Archivo',system-ui,sans-serif;
   --body:'IBM Plex Sans',system-ui,sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,monospace;
@@ -29,418 +21,845 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#13171b;
-    --surface:#1b2026;
-    --surface-2:#232a31;
-    --ink:#eef1f4;
-    --ink-2:#a6b0ba;
-    --ink-3:#717d88;
-    --line:#2e3740;
-    --accent:#ff7a45;
-    --accent-soft:#3a2117;
-    --good:#3fc0a4;
-    --good-soft:#12332d;
-    --warn:#d8a233;
+    --bg:#13171b; --surface:#1b2026; --surface-2:#232a31; --rail:#171c21;
+    --ink:#eef1f4; --ink-2:#a6b0ba; --ink-3:#717d88; --line:#2e3740;
+    --accent:#ff7a45; --accent-soft:#3a2117;
+    --good:#3fc0a4; --good-soft:#12332d; --warn:#d8a233;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#13171b;
-  --surface:#1b2026;
-  --surface-2:#232a31;
-  --ink:#eef1f4;
-  --ink-2:#a6b0ba;
-  --ink-3:#717d88;
-  --line:#2e3740;
-  --accent:#ff7a45;
-  --accent-soft:#3a2117;
-  --good:#3fc0a4;
-  --good-soft:#12332d;
-  --warn:#d8a233;
+  --bg:#13171b; --surface:#1b2026; --surface-2:#232a31; --rail:#171c21;
+  --ink:#eef1f4; --ink-2:#a6b0ba; --ink-3:#717d88; --line:#2e3740;
+  --accent:#ff7a45; --accent-soft:#3a2117;
+  --good:#3fc0a4; --good-soft:#12332d; --warn:#d8a233;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+html,body{height:100%}
 body{
   margin:0;background:var(--bg);color:var(--ink);
-  font-family:var(--body);font-size:15px;line-height:1.5;
-  -webkit-font-smoothing:antialiased;
+  font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
 }
-.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 64px}
-header{margin-bottom:22px}
-h1{
-  font-family:var(--display);font-weight:700;font-size:clamp(26px,4vw,36px);
-  letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance;
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);height:100%}
+
+/* ---- rail ---- */
+.rail{
+  background:var(--rail);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;
 }
-.sub{color:var(--ink-2);margin:0;max-width:62ch}
-.cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
-@media (max-width:900px){.cols{grid-template-columns:1fr}}
-.card{
-  background:var(--surface);border:1px solid var(--line);border-radius:10px;
-  padding:16px 16px 18px;margin-bottom:16px;
+.rail h1{
+  font-family:var(--display);font-size:15px;font-weight:700;letter-spacing:-.01em;
+  margin:0;padding:16px 14px 4px;
 }
-.card h2{
+.rail .tag{padding:0 14px 12px;font-size:11.5px;color:var(--ink-3)}
+.newbtn{
+  margin:0 12px 10px;padding:8px 12px;border:1px dashed var(--line);border-radius:8px;
+  background:none;color:var(--ink-2);font-family:var(--body);font-size:13.5px;cursor:pointer;text-align:left;
+}
+.newbtn:hover{border-color:var(--accent);color:var(--accent)}
+.list{flex:1;overflow-y:auto;padding:0 8px 12px;min-height:0}
+.item{
+  display:block;width:100%;text-align:left;border:1px solid transparent;border-radius:8px;
+  background:none;color:inherit;font:inherit;padding:8px 10px;margin-bottom:3px;cursor:pointer;position:relative;
+}
+.item:hover{background:var(--surface-2)}
+.item[aria-current="true"]{background:var(--surface);border-color:var(--line)}
+.item .nm{font-size:13.5px;font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:18px}
+.item .mt{font-size:11.5px;color:var(--ink-3);font-family:var(--mono);font-variant-numeric:tabular-nums}
+.item .del{
+  position:absolute;top:6px;right:6px;border:none;background:none;color:var(--ink-3);
+  font-size:15px;line-height:1;cursor:pointer;padding:2px 4px;border-radius:4px;opacity:0;
+}
+.item:hover .del,.item .del:focus-visible{opacity:1}
+.item .del:hover{color:var(--accent);background:var(--accent-soft)}
+.item .del[data-arm="1"]{opacity:1;color:#fff;background:var(--accent)}
+.railfoot{padding:10px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink-3)}
+
+/* ---- main ---- */
+.main{overflow-y:auto;min-height:0;padding:22px 22px 60px}
+.inner{max-width:900px;margin:0 auto}
+.namerow{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+#pname{
+  flex:1;min-width:220px;font-family:var(--display);font-weight:700;
+  font-size:clamp(21px,3.4vw,27px);letter-spacing:-.02em;
+  background:none;border:none;border-bottom:2px solid transparent;color:var(--ink);padding:2px 0;
+}
+#pname:hover{border-bottom-color:var(--line)}
+#pname:focus{outline:none;border-bottom-color:var(--accent)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card > h2{
   font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.09em;
-  text-transform:uppercase;color:var(--ink-3);margin:0 0 14px;
+  text-transform:uppercase;color:var(--ink-3);margin:0 0 13px;
 }
-.field{display:grid;grid-template-columns:1fr 104px;gap:10px;align-items:center;margin-bottom:9px}
-.field label{font-size:13.5px;color:var(--ink-2)}
-.field label b{color:var(--ink);font-weight:500}
-.field .hint{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.35}
-input[type=number],input[type=text]{
-  width:100%;font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums;
-  padding:7px 9px;border:1px solid var(--line);border-radius:6px;
-  background:var(--surface-2);color:var(--ink);text-align:right;
+details.card{padding:0}
+details.card > summary{
+  list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px;
+  font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-3);
 }
-input[type=text]{text-align:left}
-input:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
-@media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
-.tile .k{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
-.tile .v{font-family:var(--mono);font-weight:600;font-size:clamp(20px,3.2vw,26px);
-  font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:5px}
-.tile .n{font-size:11.5px;color:var(--ink-3);margin-top:3px}
-.tile.price{border-color:var(--accent);background:var(--accent-soft)}
-.tile.price .v{color:var(--accent)}
-.tile.mine .v,.tile.theirs .v{color:var(--good)}
+details.card > summary::-webkit-details-marker{display:none}
+details.card > summary::before{
+  content:"";width:0;height:0;border-left:5px solid currentColor;
+  border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s;
+}
+details[open].card > summary::before{transform:rotate(90deg)}
+details.card > summary:hover{color:var(--ink)}
+details.card > summary .sm{
+  margin-left:auto;font-family:var(--mono);text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink-3);
+}
+.body{padding:0 16px 16px}
+
+/* ---- price area ---- */
+.pricecard{border-color:var(--accent)}
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-bottom:12px}
+.modes button{
+  font:inherit;font-size:13px;padding:6px 14px;border:none;cursor:pointer;
+  background:var(--surface-2);color:var(--ink-2);
+}
+.modes button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.priceline{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px}
+.priceline .inp{display:flex;align-items:center;gap:7px}
+.priceline input{
+  width:112px;font-family:var(--mono);font-size:19px;font-weight:600;padding:6px 9px;text-align:right;
+  border:1px solid var(--line);border-radius:7px;background:var(--surface-2);color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.pricebig{font-family:var(--mono);font-size:34px;font-weight:600;color:var(--accent);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pricemeta{font-size:12.5px;color:var(--ink-3);margin-top:7px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.steps button{
+  font:inherit;font-size:12px;font-family:var(--mono);padding:4px 10px;cursor:pointer;
+  border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--ink-2);
+}
+.steps button:hover{border-color:var(--accent);color:var(--accent)}
+
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.tile{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+.tile .k{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.tile .v{font-family:var(--mono);font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;margin-top:4px}
+.tile.g .v{color:var(--good)}
+
+/* ---- tables ---- */
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{
-  text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;
-  color:var(--ink-3);font-weight:600;padding:0 0 8px;border-bottom:1px solid var(--line);
-}
+th{text-align:left;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding:0 8px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
 th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
-td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border-bottom:none}
-td .why{display:block;font-size:11.5px;color:var(--ink-3);font-family:var(--body)}
+td .why{display:block;font-size:11.5px;color:var(--ink-3)}
 .bar{height:4px;border-radius:2px;background:var(--accent);opacity:.75;margin-top:6px}
 tfoot td{border-top:2px solid var(--ink);border-bottom:none;padding-top:11px;font-weight:600}
-.slicer{border-color:var(--accent)}
-.slicerbox{
-  display:flex;flex-wrap:wrap;align-items:center;gap:12px;
-  background:var(--surface-2);border:1px dashed var(--line);border-radius:8px;padding:12px 14px;
+
+.lrow td{cursor:pointer}
+.lrow[aria-current="true"]{background:var(--accent-soft)}
+.lrow[aria-current="true"] td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.lrow input{
+  font-family:var(--mono);font-size:13.5px;padding:5px 7px;width:100%;min-width:62px;text-align:right;
+  border:1px solid transparent;border-radius:5px;background:var(--surface-2);color:var(--ink);font-variant-numeric:tabular-nums;
 }
-.slicerbox .big{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--accent);
-  font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-button.copy{
-  font-family:var(--body);font-size:13px;font-weight:500;padding:7px 13px;cursor:pointer;
-  background:var(--ink);color:var(--bg);border:none;border-radius:6px;
+.lrow input.lbl{text-align:left;font-family:var(--body);min-width:92px}
+.lrow input:hover{border-color:var(--line)}
+.lrow input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+.best{display:inline-block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;
+  background:var(--good-soft);color:var(--good);padding:2px 7px;border-radius:999px;margin-left:7px}
+.xbtn{border:none;background:none;color:var(--ink-3);cursor:pointer;font-size:15px;padding:2px 5px;border-radius:4px}
+.xbtn:hover{color:var(--accent);background:var(--accent-soft)}
+.addbtn{
+  margin-top:11px;padding:7px 12px;border:1px dashed var(--line);border-radius:7px;background:none;
+  color:var(--ink-2);font:inherit;font-size:13px;cursor:pointer;
 }
-button.copy:hover{opacity:.87}
-button.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.note{font-size:13px;color:var(--ink-2);margin:12px 0 0}
-.note code{font-family:var(--mono);font-size:12.5px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.takehome{
-  margin-top:12px;padding:11px 13px;border-radius:8px;background:var(--good-soft);
-  border:1px solid var(--line);font-size:13.5px;color:var(--ink);
+.addbtn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ---- rates lock ---- */
+.lockrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.lockrow input{
+  font-family:var(--body);font-size:14px;padding:7px 10px;border:1px solid var(--line);
+  border-radius:7px;background:var(--surface-2);color:var(--ink);min-width:210px;
 }
+.btn{
+  font:inherit;font-size:13.5px;padding:7px 14px;border:none;border-radius:7px;cursor:pointer;
+  background:var(--ink);color:var(--bg);
+}
+.btn:hover{opacity:.87}
+.btn.ghost{background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}
+.lockmsg{font-size:13px;color:var(--accent)}
+.ratesgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:9px}
+.rate{display:flex;justify-content:space-between;align-items:center;gap:9px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:7px;padding:7px 10px}
+.rate .lb{font-size:12.5px;color:var(--ink-2);line-height:1.25}
+.rate .lb small{display:block;color:var(--ink-3);font-size:10.5px}
+.rate .val{font-family:var(--mono);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.rate input{
+  width:78px;font-family:var(--mono);font-size:13.5px;padding:5px 7px;text-align:right;
+  border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums;
+}
+.backup{margin-top:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#backuptext{
+  width:100%;margin-top:9px;font-family:var(--mono);font-size:11.5px;min-height:76px;padding:9px;
+  border:1px solid var(--line);border-radius:7px;background:var(--surface-2);color:var(--ink);resize:vertical;
+}
+.hid{display:none}
+
+.sanity{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.chip{font-size:12px;font-family:var(--mono);font-variant-numeric:tabular-nums;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:999px;padding:4px 11px;color:var(--ink-2)}
+.chip b{color:var(--ink);font-weight:600}
+.takehome{margin-top:12px;padding:11px 13px;border-radius:8px;background:var(--good-soft);
+  border:1px solid var(--line);font-size:13.5px}
 .takehome b{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .takehome span{display:block;color:var(--ink-2);font-size:12.5px;margin-top:3px}
-.flag{
-  margin-top:12px;font-size:13px;color:var(--ink-2);border-left:3px solid var(--warn);
-  padding:2px 0 2px 11px;
+.flag{margin-top:11px;font-size:13px;color:var(--ink-2);border-left:3px solid var(--warn);padding:2px 0 2px 11px}
+.flag:empty{display:none}
+.note{font-size:13px;color:var(--ink-2);margin:0 0 10px}
+.note code{font-family:var(--mono);font-size:12.5px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.slicerbox{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--surface-2);
+  border:1px dashed var(--line);border-radius:8px;padding:11px 13px;margin-bottom:9px}
+.slicerbox .big{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.ov{display:none}
+button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .rail{position:fixed;inset:0 auto 0 0;width:258px;z-index:30;transform:translateX(-100%);transition:transform .18s}
+  .rail.open{transform:none}
+  .ov{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:29;opacity:0;pointer-events:none;transition:opacity .18s}
+  .ov.open{opacity:1;pointer-events:auto}
+  .menubtn{display:inline-flex!important}
+  .main{padding:16px 14px 60px}
+  .tiles{grid-template-columns:1fr}
 }
-.sanity{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{
-  font-size:12px;font-family:var(--mono);font-variant-numeric:tabular-nums;
-  background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;color:var(--ink-2);
-}
-.chip b{color:var(--ink);font-weight:600}
-footer{margin-top:26px;font-size:12.5px;color:var(--ink-3);max-width:70ch}
+.menubtn{display:none;align-items:center;gap:7px;font:inherit;font-size:13.5px;padding:7px 12px;
+  border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink-2);cursor:pointer;margin-bottom:12px}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <h1>Print Pricing Calculator</h1>
-  <p class="sub">Raw cost per print, then the price, then the split. Set your shop rates once; change only weight and print time per product. Everything in ₹.</p>
-</header>
+<div class="app">
+  <aside class="rail" id="rail">
+    <h1>Print Pricing</h1>
+    <p class="tag">Saved prints, costed in ₹</p>
+    <button class="newbtn" id="newprint" type="button">+ New print</button>
+    <div class="list" id="list"></div>
+    <div class="railfoot">Saved in this browser only.<br>Back it up from Shop rates.</div>
+  </aside>
+  <div class="ov" id="ov"></div>
 
-<div class="cols">
-  <div>
-    <div class="card">
-      <h2>This print</h2>
-      <div class="field">
-        <label for="pname"><b>Product</b></label>
-        <input type="text" id="pname" value="Hogwarts pen stand">
-      </div>
-      <div class="field">
-        <label for="grams"><b>Filament used</b><span class="hint">grams, from the slicer</span></label>
-        <input type="number" id="grams" value="120" min="0" step="1">
-      </div>
-      <div class="field">
-        <label for="hours"><b>Print time</b><span class="hint">hours, from the slicer</span></label>
-        <input type="number" id="hours" value="4" min="0" step="0.25">
-      </div>
-      <div class="field">
-        <label for="qty"><b>Parts per plate</b><span class="hint">weight + time are for the whole plate</span></label>
-        <input type="number" id="qty" value="1" min="1" step="1">
-      </div>
-      <div class="field">
-        <label for="finish"><b>Finishing</b><span class="hint">minutes a part — supports, sanding, assembly</span></label>
-        <input type="number" id="finish" value="12" min="0" step="1">
-      </div>
-    </div>
+  <main class="main">
+    <div class="inner">
+      <button class="menubtn" id="menubtn" type="button">☰ Prints</button>
 
-    <div class="card">
-      <h2>Shop rates — set once</h2>
-      <div class="field">
-        <label for="fil"><b>Filament</b><span class="hint">₹ per kg, what you paid</span></label>
-        <input type="number" id="fil" value="800" min="0" step="10">
+      <div class="namerow">
+        <input type="text" id="pname" value="" aria-label="Product name" placeholder="Name this print">
       </div>
-      <div class="field">
-        <label for="fail"><b>Failure rate</b><span class="hint">% of prints you scrap</span></label>
-        <input type="number" id="fail" value="15" min="0" max="60" step="1">
-      </div>
-      <div class="field">
-        <label for="watts"><b>Printer draw</b><span class="hint">watts average — ~120 W for PLA on a P-series</span></label>
-        <input type="number" id="watts" value="120" min="0" step="5">
-      </div>
-      <div class="field">
-        <label for="tariff"><b>Electricity</b><span class="hint">₹ per unit, top slab on your bill</span></label>
-        <input type="number" id="tariff" value="8" min="0" step="0.5">
-      </div>
-      <div class="field">
-        <label for="consum"><b>Consumables</b><span class="hint">₹ per kg — nozzle, plate, glue, lube</span></label>
-        <input type="number" id="consum" value="20" min="0" step="5">
-      </div>
-      <div class="field">
-        <label for="fund"><b>Machine fund</b><span class="hint">₹ per print hour, saved for repairs</span></label>
-        <input type="number" id="fund" value="10" min="0" step="1">
-      </div>
-      <div class="field">
-        <label for="labour"><b>Labour rate</b><span class="hint">₹ per hour for hands-on time</span></label>
-        <input type="number" id="labour" value="150" min="0" step="10">
-      </div>
-      <div class="field">
-        <label for="setup"><b>Setup</b><span class="hint">minutes a plate — slicing, prep, popping parts off</span></label>
-        <input type="number" id="setup" value="10" min="0" step="1">
-      </div>
-      <div class="field">
-        <label for="pack"><b>Packaging</b><span class="hint">₹ per unit — set above 0 when you start shipping</span></label>
-        <input type="number" id="pack" value="0" min="0" step="5">
-      </div>
-    </div>
 
-    <div class="card">
-      <h2>Price and split</h2>
-      <div class="field">
-        <label for="markup"><b>Markup</b><span class="hint">× raw cost. 2.5–3× is normal for décor</span></label>
-        <input type="number" id="markup" value="2.5" min="1" step="0.1">
-      </div>
-      <div class="field">
-        <label for="override"><b>Or set price</b><span class="hint">₹ — leave 0 to use the markup</span></label>
-        <input type="number" id="override" value="0" min="0" step="10">
-      </div>
-      <div class="field">
-        <label for="mywork"><b>Work you do</b><span class="hint">% of the finishing — the rest is your friend's</span></label>
-        <input type="number" id="mywork" value="100" min="0" max="100" step="5">
-      </div>
-      <div class="field">
-        <label for="share"><b>Friend's share</b><span class="hint">% of the profit, not of the price</span></label>
-        <input type="number" id="share" value="50" min="0" max="100" step="5">
-      </div>
-    </div>
-  </div>
-
-  <div>
-    <div class="tiles">
-      <div class="tile"><div class="k">Raw cost</div><div class="v" id="t-cost">₹214</div><div class="n" id="t-costn">per unit</div></div>
-      <div class="tile price"><div class="k">Sell at</div><div class="v" id="t-price">₹535</div><div class="n" id="t-pricen">2.5× cost</div></div>
-      <div class="tile mine"><div class="k">Your cut</div><div class="v" id="t-mine">₹161</div><div class="n" id="t-minen">50% of profit</div></div>
-      <div class="tile theirs"><div class="k">Friend's cut</div><div class="v" id="t-theirs">₹161</div><div class="n" id="t-theirsn">50% of profit</div></div>
-    </div>
-
-    <div class="card">
-      <h2>Where the cost goes — <span id="h-name">Hogwarts pen stand</span></h2>
-      <table>
-        <thead>
-          <tr><th>Line</th><th class="num">₹</th><th class="num">share</th></tr>
-        </thead>
-        <tbody id="rows"></tbody>
-        <tfoot>
-          <tr><td>Raw cost per unit</td><td class="num" id="f-total">214</td><td class="num">100%</td></tr>
-        </tfoot>
-      </table>
-      <div class="sanity" id="sanity"></div>
-      <div class="takehome" id="takehome"></div>
-      <div class="flag" id="flag"></div>
-    </div>
-
-    <div class="card slicer">
-      <h2>What to type in the slicer</h2>
-      <p class="note" style="margin:0 0 12px">Bambu Studio's <code>Price</code> field is <code>money/kg</code> — no currency attached, so rupees work. Two honest ways to fill it:</p>
-      <div class="slicerbox">
-        <div>
-          <div style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600">Raw filament only</div>
-          <div class="big" id="s-raw">800</div>
-          <div style="font-size:12px;color:var(--ink-3)">Slicer shows true material cost. Overheads live here instead.</div>
+      <div class="card pricecard">
+        <h2>Sell at</h2>
+        <div class="modes" role="group" aria-label="Pricing mode">
+          <button type="button" id="m-markup" aria-pressed="true">Multiplier</button>
+          <button type="button" id="m-fixed" aria-pressed="false">Fixed price</button>
         </div>
-        <button class="copy" id="c-raw" type="button">Copy</button>
-      </div>
-      <div class="slicerbox" style="margin-top:10px">
-        <div>
-          <div style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600">Loaded — filament + scrap + power + consumables</div>
-          <div class="big" id="s-loaded">993</div>
-          <div style="font-size:12px;color:var(--ink-3)">Slicer's cost estimate becomes near-enough your real cost. Add <span id="s-addon">₹40</span> per unit for machine fund and packaging.</div>
+        <div class="priceline">
+          <div class="inp">
+            <span id="pfx" style="font-family:var(--mono);color:var(--ink-3)">×</span>
+            <input type="number" id="pval" value="2.5" min="0" step="0.1" aria-label="Price value">
+          </div>
+          <div>
+            <div class="pricebig" id="bigprice">₹0</div>
+            <div class="pricemeta" id="pricemeta"></div>
+          </div>
         </div>
-        <button class="copy" id="c-loaded" type="button">Copy</button>
+        <div class="steps" id="steps"></div>
+        <div class="tiles">
+          <div class="tile"><div class="k">Cost per unit</div><div class="v" id="t-cost">₹0</div></div>
+          <div class="tile g"><div class="k">Your take-home</div><div class="v" id="t-mine">₹0</div></div>
+          <div class="tile g"><div class="k">Friend's take-home</div><div class="v" id="t-theirs">₹0</div></div>
+        </div>
+        <div class="takehome" id="takehome"></div>
+        <div class="sanity" id="sanity"></div>
+        <div class="flag" id="flag"></div>
       </div>
-      <p class="note">The loaded figure folds electricity in at this print's speed (<span id="s-gph">30.0</span> g/hr). Tall, slow, hollow prints burn more power per gram than that; chunky fast ones burn less. For mixed work, keep the slicer on <b>raw filament</b> and let this page do the rest.</p>
-    </div>
-  </div>
-</div>
 
-<footer>
-  Formula follows the standard one used across print-pricing guides: material ÷ (1 − failure rate), plus electricity, plus wear, plus a machine fund, plus packaging — markup applied last. Profit is split after every cost is paid, so neither of you is funding the other's filament.
-</footer>
+      <div class="card">
+        <h2>Plate layouts</h2>
+        <p class="note">Each row is one way of filling the plate. Put the <b>whole plate's</b> grams and hours in — all the parts on it together — and the cost comes back per part. Click a row to price it.</p>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:30%">Layout</th>
+                <th class="num">Parts</th>
+                <th class="num">Plate g</th>
+                <th class="num">Plate h</th>
+                <th class="num">Cost each</th>
+                <th class="num">Profit/plate</th>
+                <th class="num">₹/print hr</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="layouts"></tbody>
+          </table>
+        </div>
+        <button class="addbtn" id="addlayout" type="button">+ Add a layout</button>
+        <div class="sanity" style="margin-top:12px">
+          <span class="chip">Finishing <b id="finchip">0 min</b> a part</span>
+          <span class="chip">Hands-on <b id="handchip">0 min</b> a part</span>
+        </div>
+        <div style="margin-top:11px;display:flex;align-items:center;gap:9px;flex-wrap:wrap">
+          <label for="finish" style="font-size:13px;color:var(--ink-2)">Finishing time, minutes a part (supports, sanding)</label>
+          <input type="number" id="finish" value="12" min="0" step="1"
+                 style="width:78px;font-family:var(--mono);font-size:13.5px;padding:5px 7px;text-align:right;border:1px solid var(--line);border-radius:5px;background:var(--surface-2);color:var(--ink)">
+        </div>
+      </div>
+
+      <details class="card" id="d-cost">
+        <summary>Where the cost goes <span class="sm" id="costsm"></span></summary>
+        <div class="body">
+          <table>
+            <thead><tr><th>Line</th><th class="num">₹ each</th><th class="num">Share</th></tr></thead>
+            <tbody id="rows"></tbody>
+            <tfoot><tr><td>Raw cost per unit</td><td class="num" id="f-total">0</td><td class="num">100%</td></tr></tfoot>
+          </table>
+        </div>
+      </details>
+
+      <details class="card" id="d-rates">
+        <summary>Shop rates <span class="sm" id="ratesm">locked</span></summary>
+        <div class="body">
+          <div id="lockui">
+            <p class="note">These set the cost of every print. Unlock to change them.</p>
+            <div class="lockrow">
+              <input type="password" id="pw" placeholder="Password" autocomplete="off">
+              <button class="btn" id="unlock" type="button">Unlock</button>
+              <button class="btn ghost hid" id="lock" type="button">Lock again</button>
+              <span class="lockmsg" id="lockmsg"></span>
+            </div>
+          </div>
+          <div class="ratesgrid" id="rates" style="margin-top:13px"></div>
+          <div class="backup hid" id="backuprow">
+            <button class="btn ghost" id="exp" type="button">Show backup</button>
+            <button class="btn ghost" id="imp" type="button">Restore from backup</button>
+            <span style="font-size:12.5px;color:var(--ink-3)">Prints live in this browser. Copy this text to move them.</span>
+            <textarea id="backuptext" class="hid" spellcheck="false" aria-label="Backup data"></textarea>
+          </div>
+        </div>
+      </details>
+
+      <details class="card" id="d-slicer">
+        <summary>What to type in the slicer</summary>
+        <div class="body">
+          <p class="note">Bambu Studio's <code>Price</code> field is <code>money/kg</code> — no currency attached, so rupees work.</p>
+          <div class="slicerbox">
+            <div>
+              <div style="font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600">Raw filament only — recommended</div>
+              <div class="big" id="s-raw">800</div>
+              <div style="font-size:12px;color:var(--ink-3)">Slicer reports true material cost. Everything else lives here.</div>
+            </div>
+          </div>
+          <div class="slicerbox">
+            <div>
+              <div style="font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600">Loaded — filament + scrap + power + consumables</div>
+              <div class="big" id="s-loaded">0</div>
+              <div style="font-size:12px;color:var(--ink-3)">Only right at this layout's <span id="s-gph">0</span> g/hr. Add <span id="s-addon">₹0</span> a unit for machine fund and labour.</div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </main>
 </div>
 
 <script>
 (function(){
-  var ids=['pname','grams','hours','qty','finish','fil','fail','watts','tariff','consum','fund','labour','setup','pack','mywork','markup','override','share'];
-  var el={}; ids.forEach(function(i){el[i]=document.getElementById(i);});
+"use strict";
 
+var PW_SHA = "30313361d75722c488c2fdc187a67417d205c6caf580366ad60d1c2ae427cfe3";
+var PW_DJB = 2620484813;   // fallback where crypto.subtle is unavailable
+var KEY = "printPricing.v2";
+
+var RATE_DEFS = [
+  ["fil",    "Filament",      "₹/kg",          800, 10],
+  ["fail",   "Failure rate",  "% scrapped",          15,  1],
+  ["watts",  "Printer draw",  "W average",          120,  5],
+  ["tariff", "Electricity",   "₹/unit",           8,  0.5],
+  ["consum", "Consumables",   "₹/kg pushed",     20,  5],
+  ["fund",   "Machine fund",  "₹/print hour",    10,  1],
+  ["labour", "Labour rate",   "₹/hour",         150, 10],
+  ["setup",  "Setup",         "min/plate",           10,  1],
+  ["mywork", "Work you do",   "% of finishing",     100,  5],
+  ["pack",   "Packaging",     "₹/unit",           0,  5],
+  ["share",  "Friend's share","% of profit",         50,  5]
+];
+
+function defaultRates(){
+  var r={}; RATE_DEFS.forEach(function(d){ r[d[0]]=d[3]; }); return r;
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function seedPrint(){
+  return {
+    id: uid(),
+    name: "Hogwarts pen stand",
+    finish: 12,
+    price: { mode:"markup", value:2.5 },
+    layouts: [
+      { id:uid(), label:"One up",     qty:1, grams:120, hours:4 },
+      { id:uid(), label:"Full plate", qty:4, grams:480, hours:13 }
+    ],
+    selLayout: null
+  };
+}
+
+var state = { rates: defaultRates(), prints: [], sel: null, unlocked:false };
+
+function load(){
   try{
-    var saved=JSON.parse(localStorage.getItem('printPricing')||'{}');
-    ids.forEach(function(i){ if(saved[i]!==undefined && saved[i]!=='') el[i].value=saved[i]; });
+    var raw = localStorage.getItem(KEY);
+    if(raw){
+      var d = JSON.parse(raw);
+      if(d && typeof d === "object"){
+        if(d.rates) for(var k in state.rates){ if(typeof d.rates[k]==="number") state.rates[k]=d.rates[k]; }
+        if(Array.isArray(d.prints) && d.prints.length) state.prints = d.prints;
+        if(d.sel) state.sel = d.sel;
+      }
+    }
   }catch(e){}
+  if(!state.prints.length){ var p=seedPrint(); state.prints=[p]; state.sel=p.id; }
+  if(!byId(state.sel)) state.sel = state.prints[0].id;
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify({rates:state.rates, prints:state.prints, sel:state.sel})); }
+  catch(e){}
+}
+function byId(id){
+  for(var i=0;i<state.prints.length;i++) if(state.prints[i].id===id) return state.prints[i];
+  return null;
+}
+function current(){ return byId(state.sel) || state.prints[0]; }
+function currentLayout(p){
+  for(var i=0;i<p.layouts.length;i++) if(p.layouts[i].id===p.selLayout) return p.layouts[i];
+  return p.layouts[0];
+}
 
-  function num(i,min){ var v=parseFloat(el[i].value); if(!isFinite(v)) v=0; if(min!==undefined&&v<min) v=min; return v; }
-  function rs(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
-  function rs1(n){ return '₹'+(Math.round(n*10)/10).toLocaleString('en-IN',{minimumFractionDigits:1,maximumFractionDigits:1}); }
-
-  function calc(){
-    var grams=num('grams',0), hours=num('hours',0), qty=Math.max(1,Math.round(num('qty',1)));
-    var fil=num('fil',0), fail=Math.min(59,num('fail',0))/100, watts=num('watts',0), tariff=num('tariff',0);
-    var consum=num('consum',0), fund=num('fund',0), pack=num('pack',0);
-    var finish=num('finish',0), labour=num('labour',0), setup=num('setup',0);
-    var mywork=Math.min(100,num('mywork',0))/100;
-    var markup=num('markup',1), override=num('override',0), share=Math.min(100,num('share',0))/100;
-
-    // per plate
-    var matGood   = grams/1000*fil;
-    var scrap     = matGood/(1-fail) - matGood;
-    var power     = watts/1000*hours*tariff;
-    var wear      = grams/1000*consum;
-    var machine   = hours*fund;
-    var setupCost = setup/60*labour;
-    var finishCost= finish*qty/60*labour;
-    var packTotal = pack*qty;
-    var plate     = matGood+scrap+power+wear+machine+setupCost+finishCost+packTotal;
-    var cost      = plate/qty;
-
-    var price = override>0 ? override : cost*markup;
-    var profit = price-cost;
-    var theirs = profit*share, mine = profit-theirs;
-    var margin = price>0 ? profit/price*100 : 0;
-    var realMarkup = cost>0 ? price/cost : 0;
-    var gph = hours>0 ? grams/hours : 0;
-
-    // slicer values
-    var loadedPerKg = fil/(1-fail) + consum + (gph>0 ? watts/gph*tariff : 0);
-    var addon = (machine+packTotal)/qty;
-
-    document.getElementById('h-name').textContent = el.pname.value || 'this print';
-    document.getElementById('t-cost').textContent = rs(cost);
-    document.getElementById('t-costn').textContent = qty>1 ? 'per unit · '+rs(plate)+' the plate' : 'per unit';
-    document.getElementById('t-price').textContent = rs(price);
-    document.getElementById('t-pricen').textContent = (Math.round(realMarkup*100)/100)+'× cost · '+Math.round(margin)+'% margin';
-    document.getElementById('t-mine').textContent = rs(mine);
-    document.getElementById('t-minen').textContent = Math.round((1-share)*100)+'% of profit';
-    document.getElementById('t-theirs').textContent = rs(theirs);
-    document.getElementById('t-theirsn').textContent = Math.round(share*100)+'% of profit';
-
-    var lines=[
-      ['Filament', matGood/qty, grams+' g at '+rs(fil)+'/kg'],
-      ['Scrap allowance', scrap/qty, Math.round(fail*100)+'% failure rate — the prints you bin'],
-      ['Electricity', power/qty, (Math.round(watts/1000*hours*100)/100)+' units over '+hours+' h at '+rs1(tariff)+'/unit'],
-      ['Nozzle, plate, glue', wear/qty, rs(consum)+'/kg of filament pushed'],
-      ['Machine fund', machine/qty, hours+' h at '+rs(fund)+'/h — repairs and replacement'],
-      ['Setup labour', setupCost/qty, setup+' min a plate at '+rs(labour)+'/h'],
-      ['Finishing labour', finishCost/qty, finish+' min a part — supports, sanding'],
-      ['Packaging', pack, 'box, wrap, tag']
-    ];
-    lines = lines.filter(function(l){ return l[1] > 0.005; });
-    var tb=document.getElementById('rows'); tb.innerHTML='';
-    lines.forEach(function(l){
-      var pct = cost>0 ? l[1]/cost*100 : 0;
-      var tr=document.createElement('tr');
-      var td1=document.createElement('td');
-      td1.textContent=l[0];
-      var why=document.createElement('span'); why.className='why'; why.textContent=l[2];
-      td1.appendChild(why);
-      var bar=document.createElement('div'); bar.className='bar'; bar.style.width=Math.max(0,Math.min(100,pct))+'%';
-      td1.appendChild(bar);
-      var td2=document.createElement('td'); td2.className='num'; td2.textContent=Math.round(l[1]*10)/10;
-      var td3=document.createElement('td'); td3.className='num'; td3.textContent=Math.round(pct)+'%';
-      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tb.appendChild(tr);
-    });
-    document.getElementById('f-total').textContent=Math.round(cost);
-
-    var chips=[
-      ['Throughput', (Math.round(gph*10)/10)+' g/hr'],
-      ['Profit per print hour', hours>0 ? rs(profit*qty/hours) : '—'],
-      ['Cost per gram', grams>0 ? rs1(cost*qty/grams) : '—'],
-      ['Break-even', (profit>0? 'sells above cost' : 'LOSS')]
-    ];
-    var sc=document.getElementById('sanity'); sc.innerHTML='';
-    chips.forEach(function(c){
-      var d=document.createElement('span'); d.className='chip';
-      d.appendChild(document.createTextNode(c[0]+' '));
-      var b=document.createElement('b'); b.textContent=c[1]; d.appendChild(b);
-      sc.appendChild(d);
-    });
-
-    var th=document.getElementById('takehome');
-    var labUnit=(setupCost+finishCost)/qty;
-    if(labUnit>0.005 && profit>0){
-      var myLab=labUnit*mywork, theirLab=labUnit-myLab;
-      var mins=setup/qty+finish;
-      th.innerHTML='';
-      var p1=document.createElement('div');
-      p1.appendChild(document.createTextNode('Take-home: you '));
-      var b1=document.createElement('b'); b1.textContent=rs(mine+myLab); p1.appendChild(b1);
-      p1.appendChild(document.createTextNode(' ('+rs(mine)+' profit + '+rs(myLab)+' labour), friend '));
-      var b2=document.createElement('b'); b2.textContent=rs(theirs+theirLab); p1.appendChild(b2);
-      if(theirLab>0.005) p1.appendChild(document.createTextNode(' ('+rs(theirs)+' profit + '+rs(theirLab)+' labour)'));
-      var sp=document.createElement('span');
-      sp.textContent=(Math.round(mins*10)/10)+' min of hands-on time a part, paid out of cost before anything is split.';
-      p1.appendChild(sp);
-      th.appendChild(p1);
-    th.style.display=''; } else { th.textContent=''; th.style.display='none'; }
-
-    var flag=document.getElementById('flag');
-    if(profit<=0){ flag.textContent='This price does not cover the cost. Raise the price or cut the time.'; }
-    else if(realMarkup<2){ flag.textContent='Under 2× cost leaves nothing for a reprint when one fails. Most sellers hold 2.5–3× on décor pieces.'; }
-    else if(hours>0 && profit*qty/hours < 20){ flag.textContent='Under ₹20 of profit per print hour — the plate is tied up a long time for the return. Print more per plate or charge more.'; }
-    else { flag.textContent=''; }
-
-    document.getElementById('s-raw').textContent=Math.round(fil);
-    document.getElementById('s-loaded').textContent=Math.round(loadedPerKg);
-    document.getElementById('s-addon').textContent=rs(addon);
-    document.getElementById('s-gph').textContent=Math.round(gph*10)/10;
-
-    var store={}; ids.forEach(function(i){store[i]=el[i].value;});
-    try{ localStorage.setItem('printPricing',JSON.stringify(store)); }catch(e){}
+/* ---------------- money ---------------- */
+function inr(n, paise){
+  var neg = n<0, v = Math.abs(n), s, tail="";
+  if(paise){ var c=Math.round(v*100); s=String(Math.floor(c/100)); tail="."+("0"+(c%100)).slice(-2); }
+  else s=String(Math.round(v));
+  if(s.length>3){
+    var last3=s.slice(-3), rest=s.slice(0,-3), g=[];
+    while(rest.length>2){ g.unshift(rest.slice(-2)); rest=rest.slice(0,-2); }
+    if(rest) g.unshift(rest);
+    s=g.join(",")+","+last3;
   }
+  return (neg?"-":"")+"₹"+s+tail;
+}
+function bar(f){ return Math.max(0,Math.min(100,f*100)); }
 
-  ids.forEach(function(i){ el[i].addEventListener('input',calc); });
+/* ---------------- maths ---------------- */
+function costLines(L, finishMin, r){
+  var fail = Math.min(Math.max(r.fail,0),59)/100;
+  var material = L.grams/1000*r.fil;
+  return [
+    ["Filament", material, true, L.grams+" g at "+inr(r.fil)+"/kg"],
+    ["Scrap allowance", material/(1-fail)-material, true, r.fail+"% failure rate — the prints you bin"],
+    ["Electricity", r.watts/1000*L.hours*r.tariff, true,
+      (Math.round(r.watts/1000*L.hours*100)/100)+" units at "+inr(r.tariff)],
+    ["Nozzle, plate, glue", L.grams/1000*r.consum, true, inr(r.consum)+"/kg pushed"],
+    ["Machine fund", L.hours*r.fund, true, L.hours+" h at "+inr(r.fund)+"/h"],
+    ["Setup labour", r.setup/60*r.labour, true, r.setup+" min a plate at "+inr(r.labour)+"/h"],
+    ["Finishing labour", finishMin*L.qty/60*r.labour, false, finishMin+" min a part — supports, sanding"],
+    ["Packaging", r.pack*L.qty, false, "box, wrap, tag"]
+  ].filter(function(l){ return l[1] > 0.005; });
+}
+function costOf(L, finishMin, r){
+  var lines = costLines(L, finishMin, r), plate = 0;
+  lines.forEach(function(l){ plate += l[1]; });
+  var qty = Math.max(1, L.qty);
+  return { lines:lines, plate:plate, unit:plate/qty, qty:qty };
+}
+function priceOf(p, unitCost){
+  return p.price.mode==="fixed" ? p.price.value : unitCost*p.price.value;
+}
 
-  function copier(btnId,valId){
-    var b=document.getElementById(btnId);
-    b.addEventListener('click',function(){
-      var t=document.getElementById(valId).textContent;
-      if(navigator.clipboard&&navigator.clipboard.writeText){
-        navigator.clipboard.writeText(t).then(function(){
-          b.textContent='Copied'; setTimeout(function(){b.textContent='Copy';},1400);
-        }).catch(function(){ b.textContent=t; });
-      } else { b.textContent=t; }
+/* ---------------- render ---------------- */
+function renderList(){
+  var el = document.getElementById("list");
+  el.innerHTML = "";
+  state.prints.forEach(function(p){
+    var L = currentLayout(p);
+    var c = L ? costOf(L, p.finish, state.rates) : null;
+    var price = c ? priceOf(p, c.unit) : 0;
+
+    var b = document.createElement("button");
+    b.className="item"; b.type="button";
+    b.setAttribute("aria-current", p.id===state.sel ? "true":"false");
+
+    var nm=document.createElement("span"); nm.className="nm"; nm.textContent=p.name||"Untitled";
+    var mt=document.createElement("span"); mt.className="mt";
+    mt.textContent = inr(price)+"  ·  "+p.layouts.length+" layout"+(p.layouts.length===1?"":"s");
+    b.appendChild(nm); b.appendChild(mt);
+
+    var x=document.createElement("button");
+    x.className="del"; x.type="button"; x.textContent="×";
+    x.setAttribute("aria-label","Delete "+(p.name||"print"));
+    x.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      if(x.getAttribute("data-arm")==="1"){
+        state.prints = state.prints.filter(function(q){ return q.id!==p.id; });
+        if(!state.prints.length){ var np=seedPrint(); np.name="New print"; np.layouts=[{id:uid(),label:"One up",qty:1,grams:100,hours:3}]; state.prints=[np]; }
+        if(state.sel===p.id) state.sel = state.prints[0].id;
+        save(); renderAll();
+      } else {
+        x.setAttribute("data-arm","1"); x.textContent="delete?";
+        x.style.fontSize="10px"; x.style.letterSpacing=".04em";
+        setTimeout(function(){ x.removeAttribute("data-arm"); x.textContent="×"; x.style.fontSize=""; x.style.letterSpacing=""; }, 2600);
+      }
     });
-  }
-  copier('c-raw','s-raw'); copier('c-loaded','s-loaded');
+    b.appendChild(x);
 
-  calc();
+    b.addEventListener("click", function(){
+      state.sel = p.id; save(); renderAll();
+      document.getElementById("rail").classList.remove("open");
+      document.getElementById("ov").classList.remove("open");
+    });
+    el.appendChild(b);
+  });
+}
+
+function renderLayouts(p){
+  var tb = document.getElementById("layouts");
+  tb.innerHTML = "";
+  var sel = currentLayout(p);
+
+  // best = most profit per hour the printer is tied up
+  var best = null, bestVal = -Infinity;
+  p.layouts.forEach(function(L){
+    var c = costOf(L, p.finish, state.rates);
+    var pr = priceOf(p, c.unit);
+    var v = L.hours>0 ? (pr-c.unit)*c.qty/L.hours : 0;
+    if(v>bestVal){ bestVal=v; best=L.id; }
+  });
+
+  p.layouts.forEach(function(L){
+    var c = costOf(L, p.finish, state.rates);
+    var pr = priceOf(p, c.unit);
+    var profPlate = (pr - c.unit) * c.qty;
+    var perHr = L.hours>0 ? profPlate/L.hours : 0;
+
+    var tr = document.createElement("tr");
+    tr.className="lrow";
+    tr.setAttribute("aria-current", L.id===sel.id ? "true":"false");
+    tr.addEventListener("click", function(){ p.selLayout=L.id; save(); renderAll(); });
+
+    function cell(val, key, step, cls){
+      var td=document.createElement("td"); td.className = cls==="lbl" ? "" : "num";
+      var i=document.createElement("input");
+      i.type = cls==="lbl" ? "text":"number";
+      if(cls==="lbl") i.className="lbl";
+      i.value = val; if(step) i.step=step; if(cls!=="lbl") i.min = key==="qty" ? "1":"0";
+      i.setAttribute("aria-label", key+" for "+(L.label||"layout"));
+      i.addEventListener("click", function(ev){ ev.stopPropagation(); p.selLayout=L.id; save(); renderAll(); });
+      i.addEventListener("input", function(){
+        if(key==="label") L.label = i.value;
+        else {
+          var n = parseFloat(i.value);
+          L[key] = isFinite(n) ? (key==="qty" ? Math.max(1,Math.round(n)) : Math.max(0,n)) : 0;
+        }
+        save(); renderExceptLayouts();
+      });
+      td.appendChild(i);
+      return td;
+    }
+
+    tr.appendChild(cell(L.label, "label", null, "lbl"));
+    tr.appendChild(cell(L.qty, "qty", "1"));
+    tr.appendChild(cell(L.grams, "grams", "1"));
+    tr.appendChild(cell(L.hours, "hours", "0.25"));
+
+    var td5=document.createElement("td"); td5.className="num"; td5.textContent=inr(c.unit);
+    if(L.id===best && p.layouts.length>1){
+      var tag=document.createElement("span"); tag.className="best"; tag.textContent="best"; td5.appendChild(tag);
+    }
+    tr.appendChild(td5);
+
+    var td6=document.createElement("td"); td6.className="num"; td6.textContent=inr(profPlate); tr.appendChild(td6);
+    var td7=document.createElement("td"); td7.className="num"; td7.textContent=inr(perHr); tr.appendChild(td7);
+
+    var td8=document.createElement("td");
+    if(p.layouts.length>1){
+      var x=document.createElement("button");
+      x.className="xbtn"; x.type="button"; x.textContent="×";
+      x.setAttribute("aria-label","Remove "+(L.label||"layout"));
+      x.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        p.layouts = p.layouts.filter(function(q){ return q.id!==L.id; });
+        if(p.selLayout===L.id) p.selLayout = p.layouts[0].id;
+        save(); renderAll();
+      });
+      td8.appendChild(x);
+    }
+    tr.appendChild(td8);
+    tb.appendChild(tr);
+  });
+}
+
+function renderRates(){
+  var g = document.getElementById("rates");
+  g.innerHTML = "";
+  RATE_DEFS.forEach(function(d){
+    var key=d[0], label=d[1], unit=d[2], step=d[4];
+    var row=document.createElement("div"); row.className="rate";
+    var lb=document.createElement("div"); lb.className="lb";
+    lb.appendChild(document.createTextNode(label));
+    var sm=document.createElement("small"); sm.textContent=unit; lb.appendChild(sm);
+    row.appendChild(lb);
+    if(state.unlocked){
+      var i=document.createElement("input");
+      i.type="number"; i.value=state.rates[key]; i.step=step; i.min="0";
+      i.setAttribute("aria-label", label+" in "+unit);
+      i.addEventListener("input", function(){
+        var n=parseFloat(i.value);
+        state.rates[key] = isFinite(n) ? Math.max(0,n) : 0;
+        save(); renderExceptRates();
+      });
+      row.appendChild(i);
+    } else {
+      var v=document.createElement("div"); v.className="val";
+      v.textContent = String(state.rates[key]);
+      row.appendChild(v);
+    }
+    g.appendChild(row);
+  });
+  document.getElementById("ratesm").textContent = state.unlocked ? "unlocked" : "locked";
+  document.getElementById("lock").classList.toggle("hid", !state.unlocked);
+  document.getElementById("backuprow").classList.toggle("hid", !state.unlocked);
+  document.getElementById("pw").classList.toggle("hid", state.unlocked);
+  document.getElementById("unlock").classList.toggle("hid", state.unlocked);
+}
+
+function renderMain(){
+  var p = current(), r = state.rates;
+  var L = currentLayout(p);
+  var c = costOf(L, p.finish, r);
+  var price = priceOf(p, c.unit);
+  var profit = price - c.unit;
+  var share = Math.min(Math.max(r.share,0),100)/100;
+  var theirsCut = profit*share, mineCut = profit-theirsCut;
+
+  var labourUnit = (r.setup/60*r.labour)/c.qty + p.finish/60*r.labour;
+  var myW = Math.min(Math.max(r.mywork,0),100)/100;
+  var myLab = labourUnit*myW, theirLab = labourUnit-myLab;
+
+  document.getElementById("pname").value = p.name;
+  document.getElementById("finish").value = p.finish;
+
+  // price area
+  document.getElementById("m-markup").setAttribute("aria-pressed", p.price.mode==="markup");
+  document.getElementById("m-fixed").setAttribute("aria-pressed", p.price.mode==="fixed");
+  document.getElementById("pfx").textContent = p.price.mode==="markup" ? "×" : "₹";
+  var pv=document.getElementById("pval");
+  if(document.activeElement!==pv) pv.value = p.price.value;
+  pv.step = p.price.mode==="markup" ? "0.1" : "10";
+  document.getElementById("bigprice").textContent = inr(price);
+  document.getElementById("pricemeta").textContent =
+    (c.unit>0 ? (Math.round(price/c.unit*100)/100)+"× cost · " : "") +
+    (price>0 ? Math.round(profit/price*100)+"% margin · " : "") +
+    inr(profit)+" profit a unit · priced on “"+(L.label||"layout")+"”";
+
+  var steps=document.getElementById("steps");
+  steps.innerHTML="";
+  var presets = p.price.mode==="markup" ? [2,2.5,3,3.5] : [299,399,499,599,699];
+  presets.forEach(function(v){
+    var b=document.createElement("button"); b.type="button";
+    b.textContent = p.price.mode==="markup" ? v+"×" : inr(v);
+    b.addEventListener("click", function(){ p.price.value=v; save(); renderAll(); });
+    steps.appendChild(b);
+  });
+
+  document.getElementById("t-cost").textContent = inr(c.unit);
+  document.getElementById("t-mine").textContent = inr(mineCut+myLab);
+  document.getElementById("t-theirs").textContent = inr(theirsCut+theirLab);
+
+  var th=document.getElementById("takehome");
+  if(labourUnit>0.005 && profit>0){
+    th.style.display="";
+    th.innerHTML="";
+    var line=document.createElement("div");
+    line.appendChild(document.createTextNode("You take "));
+    var b1=document.createElement("b"); b1.textContent=inr(mineCut+myLab); line.appendChild(b1);
+    line.appendChild(document.createTextNode(" — "+inr(mineCut)+" profit plus "+inr(myLab)+" for your time."));
+    var sp=document.createElement("span");
+    sp.textContent = (Math.round((r.setup/c.qty + p.finish)*10)/10)+" min of hands-on work a part, paid out of cost before the profit is split.";
+    line.appendChild(sp);
+    th.appendChild(line);
+  } else { th.textContent=""; th.style.display="none"; }
+
+  var gph = L.hours>0 ? L.grams/L.hours : 0;
+  var perHr = L.hours>0 ? profit*c.qty/L.hours : 0;
+  var chips=[["Throughput",(Math.round(gph*10)/10)+" g/hr"],
+             ["Profit per print hour", inr(perHr)],
+             ["Profit per plate", inr(profit*c.qty)],
+             ["Cost per gram", L.grams>0 ? inr(c.plate/L.grams, true) : "—"]];
+  var sc=document.getElementById("sanity"); sc.innerHTML="";
+  chips.forEach(function(ch){
+    var d=document.createElement("span"); d.className="chip";
+    d.appendChild(document.createTextNode(ch[0]+" "));
+    var b=document.createElement("b"); b.textContent=ch[1]; d.appendChild(b);
+    sc.appendChild(d);
+  });
+
+  var flag=document.getElementById("flag");
+  if(profit<=0) flag.textContent="This price does not cover the cost.";
+  else if(c.unit>0 && price/c.unit<2) flag.textContent="Under 2× cost leaves nothing for a reprint when one fails.";
+  else if(perHr>0 && perHr<20) flag.textContent="Under ₹20 profit per print hour — the plate is tied up a long time for the return.";
+  else flag.textContent="";
+
+  document.getElementById("finchip").textContent = p.finish+" min";
+  document.getElementById("handchip").textContent = (Math.round((r.setup/c.qty + p.finish)*10)/10)+" min";
+
+  // breakdown
+  var tb=document.getElementById("rows"); tb.innerHTML="";
+  c.lines.forEach(function(l){
+    var tr=document.createElement("tr");
+    var td1=document.createElement("td");
+    td1.textContent=l[0];
+    var why=document.createElement("span"); why.className="why";
+    why.textContent = l[3] + (l[2] && c.qty>1 ? "  ÷ "+c.qty : "");
+    td1.appendChild(why);
+    var bd=document.createElement("div"); bd.className="bar";
+    bd.style.width = bar(c.plate ? l[1]/c.plate : 0)+"%";
+    td1.appendChild(bd);
+    var td2=document.createElement("td"); td2.className="num";
+    td2.textContent = inr(l[1]/c.qty, l[1]/c.qty<10);
+    var td3=document.createElement("td"); td3.className="num";
+    td3.textContent = Math.round(c.plate ? l[1]/c.plate*100 : 0)+"%";
+    tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+    tb.appendChild(tr);
+  });
+  document.getElementById("f-total").textContent = Math.round(c.unit);
+  document.getElementById("costsm").textContent = inr(c.unit)+" each";
+
+  // slicer
+  var fail = Math.min(Math.max(r.fail,0),59)/100;
+  var loaded = r.fil/(1-fail) + r.consum + (gph>0 ? r.watts/gph*r.tariff : 0);
+  document.getElementById("s-raw").textContent = Math.round(r.fil);
+  document.getElementById("s-loaded").textContent = Math.round(loaded);
+  document.getElementById("s-gph").textContent = Math.round(gph*10)/10;
+  document.getElementById("s-addon").textContent = inr((L.hours*r.fund)/c.qty + labourUnit + r.pack);
+}
+
+function renderAll(){ renderList(); renderLayouts(current()); renderMain(); renderRates(); }
+function renderExceptLayouts(){ renderList(); renderMain(); }
+function renderExceptRates(){ renderList(); renderLayouts(current()); renderMain(); }
+
+/* ---------------- lock ---------------- */
+function djb2(s){ var h=5381; for(var i=0;i<s.length;i++){ h=((h*33)^s.charCodeAt(i))>>>0; } return h; }
+function checkPw(v){
+  if(window.crypto && window.crypto.subtle && window.TextEncoder){
+    return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))
+      .then(function(buf){
+        var a=Array.prototype.map.call(new Uint8Array(buf), function(x){ return ("0"+x.toString(16)).slice(-2); });
+        return a.join("")===PW_SHA;
+      })
+      .catch(function(){ return djb2(v)===PW_DJB; });
+  }
+  return Promise.resolve(djb2(v)===PW_DJB);
+}
+
+/* ---------------- wiring ---------------- */
+function wire(){
+  document.getElementById("newprint").addEventListener("click", function(){
+    var p = { id:uid(), name:"New print", finish:0, price:{mode:"markup",value:state.rates.markup||2.5},
+              layouts:[{id:uid(),label:"One up",qty:1,grams:100,hours:3}], selLayout:null };
+    state.prints.unshift(p); state.sel=p.id; save(); renderAll();
+    var n=document.getElementById("pname"); n.focus(); n.select();
+  });
+
+  document.getElementById("pname").addEventListener("input", function(){
+    current().name = this.value; save(); renderList();
+  });
+  document.getElementById("finish").addEventListener("input", function(){
+    var n=parseFloat(this.value); current().finish = isFinite(n)?Math.max(0,n):0;
+    save(); renderExceptLayouts(); renderLayouts(current());
+  });
+
+  document.getElementById("m-markup").addEventListener("click", function(){
+    var p=current(); if(p.price.mode==="markup") return;
+    var L=currentLayout(p), c=costOf(L,p.finish,state.rates);
+    p.price.mode="markup";
+    p.price.value = c.unit>0 ? Math.round(p.price.value/c.unit*100)/100 : 2.5;
+    save(); renderAll();
+  });
+  document.getElementById("m-fixed").addEventListener("click", function(){
+    var p=current(); if(p.price.mode==="fixed") return;
+    var L=currentLayout(p), c=costOf(L,p.finish,state.rates);
+    p.price.mode="fixed";
+    p.price.value = Math.round(c.unit*p.price.value);
+    save(); renderAll();
+  });
+  document.getElementById("pval").addEventListener("input", function(){
+    var n=parseFloat(this.value);
+    current().price.value = isFinite(n)?Math.max(0,n):0;
+    save(); renderExceptRates();
+  });
+
+  document.getElementById("addlayout").addEventListener("click", function(){
+    var p=current(), last=p.layouts[p.layouts.length-1];
+    var n = last ? Math.max(2, last.qty*2) : 2;
+    p.layouts.push({ id:uid(), label:n+" up", qty:n,
+                     grams: last?Math.round(last.grams/last.qty*n):100,
+                     hours: last?Math.round(last.hours/last.qty*n*0.85*4)/4:3 });
+    p.selLayout = p.layouts[p.layouts.length-1].id;
+    save(); renderAll();
+  });
+
+  document.getElementById("unlock").addEventListener("click", function(){
+    var v=document.getElementById("pw").value;
+    var msg=document.getElementById("lockmsg");
+    checkPw(v).then(function(ok){
+      if(ok){ state.unlocked=true; document.getElementById("pw").value=""; msg.textContent=""; renderRates(); }
+      else { msg.textContent="Not that one."; setTimeout(function(){ msg.textContent=""; }, 2200); }
+    });
+  });
+  document.getElementById("pw").addEventListener("keydown", function(e){
+    if(e.key==="Enter"){ e.preventDefault(); document.getElementById("unlock").click(); }
+  });
+  document.getElementById("lock").addEventListener("click", function(){
+    state.unlocked=false; renderRates();
+  });
+
+  var ta=document.getElementById("backuptext");
+  document.getElementById("exp").addEventListener("click", function(){
+    ta.classList.remove("hid");
+    ta.value = JSON.stringify({rates:state.rates, prints:state.prints});
+    ta.select();
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).catch(function(){});
+    }
+  });
+  document.getElementById("imp").addEventListener("click", function(){
+    if(ta.classList.contains("hid")){ ta.classList.remove("hid"); ta.value=""; ta.placeholder="Paste a backup here, then press this again."; ta.focus(); return; }
+    try{
+      var d=JSON.parse(ta.value);
+      if(!d || !Array.isArray(d.prints) || !d.prints.length) throw new Error("no prints in that");
+      state.prints=d.prints;
+      if(d.rates) for(var k in state.rates){ if(typeof d.rates[k]==="number") state.rates[k]=d.rates[k]; }
+      state.sel=state.prints[0].id; save(); ta.classList.add("hid"); renderAll();
+    }catch(err){
+      document.getElementById("lockmsg").textContent="That backup would not read.";
+      setTimeout(function(){ document.getElementById("lockmsg").textContent=""; }, 2600);
+    }
+  });
+
+  var rail=document.getElementById("rail"), ov=document.getElementById("ov");
+  document.getElementById("menubtn").addEventListener("click", function(){
+    rail.classList.add("open"); ov.classList.add("open");
+  });
+  ov.addEventListener("click", function(){ rail.classList.remove("open"); ov.classList.remove("open"); });
+}
+
+load(); wire(); renderAll();
 })();
 </script>
 </body>

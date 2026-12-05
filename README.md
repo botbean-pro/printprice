@@ -6,7 +6,31 @@ profit splits. Rupees throughout.
 Two versions of the same maths:
 
 - **`printprice.py`** — command line. Python 3, standard library only.
-- **`index.html`** — the same thing in a browser. Single file, no build step.
+- **`index.html`** — the same thing in a browser, with saved prints.
+  Live at <https://botbean-pro.github.io/printprice/>
+
+## The web version
+
+Saved prints sit in a rail down the left, like a chat list. Click one to price
+it; `+ New print` starts another. Everything is kept in that browser's local
+storage, so it does not follow you to another device — there's a backup
+box inside Shop rates that copies the lot as text.
+
+**Plate layouts.** Each print holds as many layouts as you want: one part on the
+plate, four, however many fit. Each row takes that plate's *total* grams and
+hours, and the table divides it out per part. The layout earning the most per
+hour of printer time is tagged `best`, which is the number that actually decides
+what to run, since a full plate shares one heat-up and one setup between all the
+parts on it.
+
+**Sell at** takes either a multiplier or a flat price — the toggle converts
+between them, so switching from `2.5×` to a fixed price starts you at whatever
+that multiplier came to. Price applies to the selected layout.
+
+**Shop rates are behind a password**, so someone browsing the page can read the
+rates but not change them. That is a lid, not a lock: it is a static site, the
+check runs in the browser, and anyone who opens devtools can get past it. It
+exists to stop accidental edits, nothing more.
 
 ## Using it
 
@@ -79,7 +103,8 @@ way the person doing the boring work isn't quietly subsidising the other one.
 
 ## Rates
 
-Stored in `~/.config/printprice.json`, created on first `--save`.
+The CLI stores these in `~/.config/printprice.json`, created on first `--save`.
+The web version keeps its own copy in browser storage.
 
 | key | meaning | default |
 |---|---|---|

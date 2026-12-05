@@ -179,6 +179,17 @@ def round_up(price, step):
     return price
 
 
+def split_pay(pot, share_frac, step):
+    """Round the friend's share to a handable number, remainder to you, so the
+    two always add back to the real total. floor(x+.5) to match the web app,
+    which uses Math.round rather than Python's banker's rounding."""
+    theirs = pot * share_frac
+    if step and step > 0:
+        theirs = math.floor(theirs / step + 0.5) * step
+    theirs = max(0.0, min(pot, theirs))
+    return pot - theirs, theirs
+
+
 def labour_of(qty, r):
     """Rupees of hands-on time on the plate."""
     return (r["setup"] + r["finish"] * qty) / 60.0 * r["labour"]
@@ -230,8 +241,7 @@ def report(name, grams, hours, qty, r, fixed_price=None):
 
     for label, price in rows:
         profit = price - cost
-        theirs = profit * share
-        mine = profit - theirs
+        mine, theirs = split_pay(profit, share, r["round"])
         mark = " ←" if (fixed_price is None
                         and abs(price - round_up(cost * r["markup"],
                                                  r["round"])) < 0.01) else ""
@@ -253,19 +263,25 @@ def report(name, grams, hours, qty, r, fixed_price=None):
 
     # labour is paid out of cost, before the profit split, to whoever did it
     labour_unit = labour_of(qty, r) / qty
-    if labour_unit > 0.005:
-        mine_work = labour_unit * min(max(r["mywork"], 0.0), 100.0) / 100.0
-        theirs_work = labour_unit - mine_work
-        theirs_cut = profit * share
-        mine_cut = profit - theirs_cut
-        hands_min = (r["setup"] / qty + r["finish"])
-        print("  Take-home:  you %s (%s profit + %s labour)  ·  friend %s%s"
-              % (inr(mine_cut + mine_work), inr(mine_cut), inr(mine_work),
-                 inr(theirs_cut + theirs_work),
-                 (" (%s profit + %s labour)" % (inr(theirs_cut), inr(theirs_work)))
-                 if theirs_work > 0.005 else ""))
-        print("              %.0f min of hands-on time a part, paid at %s/h before any split"
-              % (hands_min, inr(r["labour"])))
+    pot = profit + labour_unit          # everything the two of you share
+    if pot > 0.005 and profit > 0:
+        my_work = labour_unit * min(max(r["mywork"], 0.0), 100.0) / 100.0
+        exact_mine = (profit - profit * share) + my_work
+        my_pay, their_pay = split_pay(pot, (pot - exact_mine) / pot, r["round"])
+        drift = my_pay - exact_mine
+        print("  Take-home:  you %s  ·  friend %s" % (inr(my_pay), inr(their_pay)))
+        print("              %s to share on each: %s profit%s"
+              % (inr(pot), inr(profit),
+                 (" + %s labour" % inr(labour_unit)) if labour_unit > 0.005 else ""))
+        if r["round"] > 0 and abs(drift) >= 0.5:
+            print("              their share rounded to the nearest %s, so you %s %s"
+                  % (inr(r["round"]),
+                     "keep an extra" if drift > 0 else "hand over",
+                     inr(abs(drift))))
+        if labour_unit > 0.005:
+            print("              %.0f min of hands-on time a part, paid at %s/h "
+                  "before any split"
+                  % (r["setup"] / qty + r["finish"], inr(r["labour"])))
 
     warn = None
     if profit <= 0:

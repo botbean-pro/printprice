@@ -101,6 +101,10 @@ survivors have to carry them, so material is `cost ÷ 0.85`, not `cost × 1.15`.
 hours whether it weighs 20 g or 200 g. The machine fund (₹/print hour) builds up
 money for the nozzle, the belts, the plate and eventually the next printer.
 
+**The payout is rounded so you can actually hand it over.** Your friend's share
+goes to the nearest ₹10 and you take the remainder, so the two always add back
+to the real total rather than each being rounded and drifting apart.
+
 **Labour is paid before the split, not out of it.** Whoever pulls the supports
 gets paid for that time first; only what's left over is profit to divide. That
 way the person doing the boring work isn't quietly subsidising the other one.

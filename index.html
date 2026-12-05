@@ -504,6 +504,15 @@ function priceOf(L, unitCost, r){
   return step ? Math.ceil(raw/step)*step : raw;
 }
 
+function splitPay(pot, shareFrac, step){
+  // Round the friend's share to a number you can hand over, then give the
+  // remainder to yourself, so the two always add back to the real total.
+  var theirs = pot*shareFrac;
+  if(step > 0) theirs = Math.round(theirs/step)*step;
+  theirs = Math.max(0, Math.min(pot, theirs));
+  return { mine: pot-theirs, theirs: theirs };
+}
+
 /* ---------------- render ---------------- */
 function renderList(){
   var el = document.getElementById("list");
@@ -739,20 +748,38 @@ function renderMain(){
     steps.appendChild(b);
   });
 
+  // the pot is everything the two of you share: profit plus the labour money
+  var pot = profit + labourUnit;
+  var theirRaw = theirsCut + theirLab;
+  var step = r.round > 0 ? r.round : 0;
+  var pay = splitPay(pot, pot > 0 ? theirRaw/pot : 0, step);
+  var odd = pay.mine - (mineCut + myLab);
+
   document.getElementById("t-cost").textContent = inr(c.unit);
-  document.getElementById("t-mine").textContent = inr(mineCut+myLab);
-  document.getElementById("t-theirs").textContent = inr(theirsCut+theirLab);
+  document.getElementById("t-mine").textContent = inr(pay.mine);
+  document.getElementById("t-theirs").textContent = inr(pay.theirs);
 
   var th=document.getElementById("takehome");
-  if(labourUnit>0.005 && profit>0){
+  if(pot>0.005 && profit>0){
     th.style.display="";
     th.innerHTML="";
     var line=document.createElement("div");
     line.appendChild(document.createTextNode("You take "));
-    var b1=document.createElement("b"); b1.textContent=inr(mineCut+myLab); line.appendChild(b1);
-    line.appendChild(document.createTextNode(" — "+inr(mineCut)+" profit plus "+inr(myLab)+" for your time."));
+    var b1=document.createElement("b"); b1.textContent=inr(pay.mine); line.appendChild(b1);
+    line.appendChild(document.createTextNode(", your friend "));
+    var b2=document.createElement("b"); b2.textContent=inr(pay.theirs); line.appendChild(b2);
+    line.appendChild(document.createTextNode(" — " + inr(pot) + " to share on each one: "
+      + inr(profit) + " profit"
+      + (labourUnit>0.005 ? " plus " + inr(labourUnit) + " of labour" : "") + "."));
     var sp=document.createElement("span");
-    sp.textContent = (Math.round((r.setup/c.qty + p.finish)*10)/10)+" min of hands-on work a part, paid out of cost before the profit is split.";
+    sp.textContent = (step && Math.abs(odd) >= 0.5
+        ? "Their share rounded to the nearest " + inr(step) + ", so you "
+          + (odd > 0 ? "keep an extra " : "hand over ") + inr(Math.abs(odd)) + ". "
+        : "")
+      + (labourUnit>0.005
+        ? (Math.round((r.setup/c.qty + p.finish)*10)/10)
+          + " min of hands-on work a part, paid out of cost before the profit is split."
+        : "");
     line.appendChild(sp);
     th.appendChild(line);
   } else { th.textContent=""; th.style.display="none"; }

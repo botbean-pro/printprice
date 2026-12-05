@@ -18,6 +18,7 @@ a flag, or make it permanent with --save:
 
 import argparse
 import json
+import math
 import os
 import sys
 
@@ -40,6 +41,7 @@ DEFAULTS = {
     "mywork": 100.0,   # % of the hands-on time you do, not your friend
     "markup": 2.5,     # default multiplier on raw cost
     "share": 50.0,     # friend's cut, % of profit
+    "round": 10.0,     # round worked-out prices up to the nearest this
 }
 
 RATE_KEYS = list(DEFAULTS)
@@ -58,6 +60,7 @@ LABELS = {
     "mywork": "Work you do",
     "markup": "Markup",
     "share": "Friend's share",
+    "round": "Round price up",
 }
 
 UNITS = {
@@ -74,6 +77,7 @@ UNITS = {
     "mywork": "% of labour",
     "markup": "x cost",
     "share": "% of profit",
+    "round": "to nearest rupee step",
 }
 
 
@@ -168,6 +172,13 @@ def cost_of(grams, hours, qty, r):
     return [l for l in lines if l[1] > 0.0005]
 
 
+def round_up(price, step):
+    """Tidy a worked-out price up to the next step. A price you typed is left alone."""
+    if step and step > 0:
+        return math.ceil(price / step) * step
+    return price
+
+
 def labour_of(qty, r):
     """Rupees of hands-on time on the plate."""
     return (r["setup"] + r["finish"] * qty) / 60.0 * r["labour"]
@@ -215,21 +226,23 @@ def report(name, grams, hours, qty, r, fixed_price=None):
         rows = [("your price", fixed_price)]
     else:
         steps = sorted({2.0, 2.5, 3.0, 3.5, round(r["markup"], 2)})
-        rows = [("%.1fx" % m, cost * m) for m in steps]
+        rows = [("%.1fx" % m, round_up(cost * m, r["round"])) for m in steps]
 
     for label, price in rows:
         profit = price - cost
         theirs = profit * share
         mine = profit - theirs
         mark = " ←" if (fixed_price is None
-                             and abs(price - cost * r["markup"]) < 0.01) else ""
+                        and abs(price - round_up(cost * r["markup"],
+                                                 r["round"])) < 0.01) else ""
         print("  %-10s %9s %9s %9s %9s%s" %
               (label, inr(price), inr(profit), inr(mine), inr(theirs), mark))
 
     print()
 
     # sanity checks on the row you would actually sell at
-    price = fixed_price if fixed_price is not None else cost * r["markup"]
+    price = (fixed_price if fixed_price is not None
+             else round_up(cost * r["markup"], r["round"]))
     profit = price - cost
     per_hour = (profit * qty / hours) if hours > 0 else 0.0
     margin = (profit / price * 100) if price > 0 else 0.0

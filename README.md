@@ -23,9 +23,13 @@ hour of printer time is tagged `best`, which is the number that actually decides
 what to run, since a full plate shares one heat-up and one setup between all the
 parts on it.
 
-**Sell at** takes either a multiplier or a flat price — the toggle converts
-between them, so switching from `2.5×` to a fixed price starts you at whatever
-that multiplier came to. Price applies to the selected layout.
+**Sell at** belongs to the layout, not the print, so a one-off and a full plate
+can carry different prices — sell singles at ₹549 and plate-of-four units at
+₹449 if that's the deal. It takes either a multiplier or a flat price, and the
+toggle converts between them, so switching from `2.5×` to a fixed price starts
+you at whatever that multiplier came to. Prices worked out from a multiplier
+round up to the next ₹10; a price you type is used exactly as typed. Every
+layout's price shows in the table so you can compare them at a glance.
 
 **Shop rates are behind a password**, so someone browsing the page can read the
 rates but not change them. That is a lid, not a lock: it is a static site, the
@@ -121,6 +125,7 @@ The web version keeps its own copy in browser storage.
 | `pack` | packaging, ₹/unit | 0 |
 | `markup` | default multiplier on cost | 2.5 |
 | `share` | friend's cut, % of profit | 50 |
+| `round` | round worked-out prices up to the nearest | 10 |
 
 Check `watts` against a plug meter if you ever get one, and `tariff` against the
 top slab on the electricity bill rather than the headline rate.

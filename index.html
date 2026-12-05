@@ -258,7 +258,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-vi
       </div>
 
       <div class="card pricecard">
-        <h2>Sell at</h2>
+        <h2>Sell at — <span id="whichlayout" style="color:var(--accent)"></span>, each</h2>
         <div class="modes" role="group" aria-label="Pricing mode">
           <button type="button" id="m-markup" aria-pressed="true">Multiplier</button>
           <button type="button" id="m-fixed" aria-pressed="false">Fixed price</button>
@@ -296,6 +296,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-vi
                 <th class="num">Plate g</th>
                 <th class="num">Plate h</th>
                 <th class="num">Cost each</th>
+                <th class="num">Sells at</th>
                 <th class="num">Profit/plate</th>
                 <th class="num">₹/print hr</th>
                 <th></th>
@@ -392,7 +393,8 @@ var RATE_DEFS = [
   ["setup",  "Setup",         "min/plate",           10,  1],
   ["mywork", "Work you do",   "% of finishing",     100,  5],
   ["pack",   "Packaging",     "₹/unit",           0,  5],
-  ["share",  "Friend's share","% of profit",         50,  5]
+  ["share",  "Friend's share","% of profit",         50,  5],
+  ["round",  "Round price up", "to nearest \u20b9",   10,  5]
 ];
 
 function defaultRates(){
@@ -405,10 +407,9 @@ function seedPrint(){
     id: uid(),
     name: "Hogwarts pen stand",
     finish: 12,
-    price: { mode:"markup", value:2.5 },
     layouts: [
-      { id:uid(), label:"One up",     qty:1, grams:120, hours:4 },
-      { id:uid(), label:"Full plate", qty:4, grams:480, hours:13 }
+      { id:uid(), label:"One up",     qty:1, grams:120, hours:4,  price:{mode:"markup",value:2.5} },
+      { id:uid(), label:"Full plate", qty:4, grams:480, hours:13, price:{mode:"markup",value:2.5} }
     ],
     selLayout: null
   };
@@ -428,6 +429,16 @@ function load(){
       }
     }
   }catch(e){}
+  // older saves kept one price per print; give each layout its own copy
+  state.prints.forEach(function(pr){
+    (pr.layouts||[]).forEach(function(L){
+      if(!L.price || typeof L.price.value !== "number"){
+        L.price = pr.price ? {mode:pr.price.mode, value:pr.price.value}
+                           : {mode:"markup", value:2.5};
+      }
+    });
+    delete pr.price;
+  });
   if(!state.prints.length){ var p=seedPrint(); state.prints=[p]; state.sel=p.id; }
   if(!byId(state.sel)) state.sel = state.prints[0].id;
 }
@@ -482,8 +493,15 @@ function costOf(L, finishMin, r){
   var qty = Math.max(1, L.qty);
   return { lines:lines, plate:plate, unit:plate/qty, qty:qty };
 }
-function priceOf(p, unitCost){
-  return p.price.mode==="fixed" ? p.price.value : unitCost*p.price.value;
+function priceOf(L, unitCost, r){
+  // each layout carries its own price: a plateful of four can sell cheaper
+  // a part than a one-off. A price you typed is used as typed; one worked
+  // out from a multiplier gets rounded up to a tidy number.
+  var pr = L.price || {mode:"markup", value:2.5};
+  if(pr.mode==="fixed") return pr.value;
+  var raw = unitCost*pr.value;
+  var step = r && r.round > 0 ? r.round : 0;
+  return step ? Math.ceil(raw/step)*step : raw;
 }
 
 /* ---------------- render ---------------- */
@@ -493,7 +511,7 @@ function renderList(){
   state.prints.forEach(function(p){
     var L = currentLayout(p);
     var c = L ? costOf(L, p.finish, state.rates) : null;
-    var price = c ? priceOf(p, c.unit) : 0;
+    var price = c ? priceOf(L, c.unit, state.rates) : 0;
 
     var b = document.createElement("button");
     b.className="item"; b.type="button";
@@ -511,7 +529,11 @@ function renderList(){
       ev.stopPropagation();
       if(x.getAttribute("data-arm")==="1"){
         state.prints = state.prints.filter(function(q){ return q.id!==p.id; });
-        if(!state.prints.length){ var np=seedPrint(); np.name="New print"; np.layouts=[{id:uid(),label:"One up",qty:1,grams:100,hours:3}]; state.prints=[np]; }
+        if(!state.prints.length){
+          var np=seedPrint(); np.name="New print";
+          np.layouts=[{id:uid(),label:"One up",qty:1,grams:100,hours:3,price:{mode:"markup",value:2.5}}];
+          state.prints=[np];
+        }
         if(state.sel===p.id) state.sel = state.prints[0].id;
         save(); renderAll();
       } else {
@@ -545,14 +567,14 @@ function renderLayouts(p){
   var best = null, bestVal = -Infinity;
   p.layouts.forEach(function(L){
     var c = costOf(L, p.finish, state.rates);
-    var pr = priceOf(p, c.unit);
+    var pr = priceOf(L, c.unit, state.rates);
     var v = L.hours>0 ? (pr-c.unit)*c.qty/L.hours : 0;
     if(v>bestVal){ bestVal=v; best=L.id; }
   });
 
   p.layouts.forEach(function(L){
     var c = costOf(L, p.finish, state.rates);
-    var pr = priceOf(p, c.unit);
+    var pr = priceOf(L, c.unit, state.rates);
     var profPlate = (pr - c.unit) * c.qty;
     var perHr = L.hours>0 ? profPlate/L.hours : 0;
 
@@ -598,6 +620,15 @@ function renderLayouts(p){
 
     var td5=document.createElement("td"); td5.className="num"; td5.textContent=inr(c.unit);
     tr.appendChild(td5);
+
+    var tdp=document.createElement("td"); tdp.className="num";
+    tdp.textContent=inr(pr);
+    var mk=document.createElement("span");
+    mk.className="why"; mk.style.fontFamily="var(--body)";
+    mk.textContent = L.price.mode==="fixed" ? "set by hand"
+                   : L.price.value+"× cost";
+    tdp.appendChild(mk);
+    tr.appendChild(tdp);
 
     var td6=document.createElement("td"); td6.className="num"; td6.textContent=inr(profPlate); tr.appendChild(td6);
 
@@ -672,7 +703,7 @@ function renderMain(){
   var p = current(), r = state.rates;
   var L = currentLayout(p);
   var c = costOf(L, p.finish, r);
-  var price = priceOf(p, c.unit);
+  var price = priceOf(L, c.unit, r);
   var profit = price - c.unit;
   var share = Math.min(Math.max(r.share,0),100)/100;
   var theirsCut = profit*share, mineCut = profit-theirsCut;
@@ -685,25 +716,26 @@ function renderMain(){
   document.getElementById("finish").value = p.finish;
 
   // price area
-  document.getElementById("m-markup").setAttribute("aria-pressed", p.price.mode==="markup");
-  document.getElementById("m-fixed").setAttribute("aria-pressed", p.price.mode==="fixed");
-  document.getElementById("pfx").textContent = p.price.mode==="markup" ? "×" : "₹";
+  document.getElementById("m-markup").setAttribute("aria-pressed", L.price.mode==="markup");
+  document.getElementById("m-fixed").setAttribute("aria-pressed", L.price.mode==="fixed");
+  document.getElementById("pfx").textContent = L.price.mode==="markup" ? "×" : "₹";
+  document.getElementById("whichlayout").textContent = L.label || "this layout";
   var pv=document.getElementById("pval");
-  if(document.activeElement!==pv) pv.value = p.price.value;
-  pv.step = p.price.mode==="markup" ? "0.1" : "10";
+  if(document.activeElement!==pv) pv.value = L.price.value;
+  pv.step = L.price.mode==="markup" ? "0.1" : "10";
   document.getElementById("bigprice").textContent = inr(price);
   document.getElementById("pricemeta").textContent =
     (c.unit>0 ? (Math.round(price/c.unit*100)/100)+"× cost · " : "") +
     (price>0 ? Math.round(profit/price*100)+"% margin · " : "") +
-    inr(profit)+" profit a unit · priced on “"+(L.label||"layout")+"”";
+    inr(profit)+" profit on each of the "+c.qty+" on this plate";
 
   var steps=document.getElementById("steps");
   steps.innerHTML="";
-  var presets = p.price.mode==="markup" ? [2,2.5,3,3.5] : [299,399,499,599,699];
+  var presets = L.price.mode==="markup" ? [2,2.5,3,3.5] : [299,399,499,599,699];
   presets.forEach(function(v){
     var b=document.createElement("button"); b.type="button";
-    b.textContent = p.price.mode==="markup" ? v+"×" : inr(v);
-    b.addEventListener("click", function(){ p.price.value=v; save(); renderAll(); });
+    b.textContent = L.price.mode==="markup" ? v+"×" : inr(v);
+    b.addEventListener("click", function(){ L.price.value=v; save(); renderAll(); });
     steps.appendChild(b);
   });
 
@@ -761,7 +793,7 @@ function renderMain(){
     bd.style.width = bar(c.plate ? l[1]/c.plate : 0)+"%";
     td1.appendChild(bd);
     var td2=document.createElement("td"); td2.className="num";
-    td2.textContent = inr(l[1]/c.qty, l[1]/c.qty<10);
+    td2.textContent = inr(l[1]/c.qty);
     var td3=document.createElement("td"); td3.className="num";
     td3.textContent = Math.round(c.plate ? l[1]/c.plate*100 : 0)+"%";
     tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
@@ -800,8 +832,9 @@ function checkPw(v){
 /* ---------------- wiring ---------------- */
 function wire(){
   document.getElementById("newprint").addEventListener("click", function(){
-    var p = { id:uid(), name:"New print", finish:0, price:{mode:"markup",value:state.rates.markup||2.5},
-              layouts:[{id:uid(),label:"One up",qty:1,grams:100,hours:3}], selLayout:null };
+    var p = { id:uid(), name:"New print", finish:0, selLayout:null,
+              layouts:[{id:uid(),label:"One up",qty:1,grams:100,hours:3,
+                        price:{mode:"markup",value:2.5}}] };
     state.prints.unshift(p); state.sel=p.id; save(); renderAll();
     var n=document.getElementById("pname"); n.focus(); n.select();
   });
@@ -815,22 +848,24 @@ function wire(){
   });
 
   document.getElementById("m-markup").addEventListener("click", function(){
-    var p=current(); if(p.price.mode==="markup") return;
-    var L=currentLayout(p), c=costOf(L,p.finish,state.rates);
-    p.price.mode="markup";
-    p.price.value = c.unit>0 ? Math.round(p.price.value/c.unit*100)/100 : 2.5;
+    var p=current(), L=currentLayout(p);
+    if(L.price.mode==="markup") return;
+    var c=costOf(L,p.finish,state.rates), shown=priceOf(L,c.unit,state.rates);
+    L.price.mode="markup";
+    L.price.value = c.unit>0 ? Math.round(shown/c.unit*100)/100 : 2.5;
     save(); renderAll();
   });
   document.getElementById("m-fixed").addEventListener("click", function(){
-    var p=current(); if(p.price.mode==="fixed") return;
-    var L=currentLayout(p), c=costOf(L,p.finish,state.rates);
-    p.price.mode="fixed";
-    p.price.value = Math.round(c.unit*p.price.value);
+    var p=current(), L=currentLayout(p);
+    if(L.price.mode==="fixed") return;
+    var c=costOf(L,p.finish,state.rates), shown=priceOf(L,c.unit,state.rates);
+    L.price.mode="fixed";
+    L.price.value = Math.round(shown);
     save(); renderAll();
   });
   document.getElementById("pval").addEventListener("input", function(){
     var n=parseFloat(this.value);
-    current().price.value = isFinite(n)?Math.max(0,n):0;
+    currentLayout(current()).price.value = isFinite(n)?Math.max(0,n):0;
     save(); renderExceptRates();
   });
 
@@ -839,7 +874,9 @@ function wire(){
     var n = last ? Math.max(2, last.qty*2) : 2;
     p.layouts.push({ id:uid(), label:n+" up", qty:n,
                      grams: last?Math.round(last.grams/last.qty*n):100,
-                     hours: last?Math.round(last.hours/last.qty*n*0.85*4)/4:3 });
+                     hours: last?Math.round(last.hours/last.qty*n*0.85*4)/4:3,
+                     price: last ? {mode:last.price.mode, value:last.price.value}
+                                 : {mode:"markup", value:2.5} });
     p.selLayout = p.layouts[p.layouts.length-1].id;
     save(); renderAll();
   });

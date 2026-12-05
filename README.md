@@ -1,0 +1,112 @@
+# printprice
+
+Works out what a 3D print actually costs me, what to sell it for, and how the
+profit splits. Rupees throughout.
+
+Two versions of the same maths:
+
+- **`printprice.py`** — command line. Python 3, standard library only.
+- **`index.html`** — the same thing in a browser. Single file, no build step.
+
+## Using it
+
+```
+./printprice.py 120 4 -f 12 -n "Hogwarts pen stand"
+```
+
+Weight in grams and print time in hours, both read off the slicer's estimate.
+`-f` is minutes a part spent pulling supports and sanding.
+
+```
+  Hogwarts pen stand  —  120 g, 4 h
+  ──────────────────────────────────────────────────────────
+  Filament                   ₹96  ████████··········  120 g at ₹800/kg
+  Scrap allowance            ₹17  █·················  15% failure rate
+  Electricity              ₹3.84  ··················  0.48 units at ₹8
+  Nozzle, plate, glue      ₹2.40  ··················  ₹20/kg pushed
+  Machine fund               ₹40  ███···············  4 h at ₹10/h
+  Setup labour               ₹25  ██················  10 min a plate at ₹150/h
+  Finishing labour           ₹30  ███···············  12 min a part — supports, sanding
+  ──────────────────────────────────────────────────────────
+  RAW COST                  ₹214
+
+                 price    profit       you    friend
+  ────────────────────────────────────────────────────
+  2.0x            ₹428      ₹214      ₹107      ₹107
+  2.5x            ₹535      ₹321      ₹161      ₹161 ←
+  3.0x            ₹643      ₹428      ₹214      ₹214
+  3.5x            ₹750      ₹535      ₹268      ₹268
+```
+
+### Flags worth knowing
+
+| | |
+|---|---|
+| `-f 12` | minutes a part on supports, sanding, assembly |
+| `-q 2` | two parts on the plate — give the **plate's** grams and hours, cost comes back per part |
+| `--price 499` | check a price you've already decided instead of listing markups |
+| `--mywork 50` | your friend does half the finishing, so half the labour money is theirs |
+| `--rates` | show the stored rates |
+| `--fil 950 --save` | filament went up; remember it |
+
+Run it with no arguments and it asks for weight and time.
+
+## The maths
+
+```
+raw cost = filament ÷ (1 − failure rate)
+         + electricity + consumables
+         + machine fund
+         + labour
+         + packaging
+
+price    = raw cost × markup
+profit   = price − raw cost
+```
+
+Three things this gets right that a per-gram number doesn't:
+
+**Failure goes in as a divisor, not a multiplier.** If 15% of prints fail, the
+survivors have to carry them, so material is `cost ÷ 0.85`, not `cost × 1.15`.
+
+**Machine time is a real cost.** A four-hour print ties up the printer for four
+hours whether it weighs 20 g or 200 g. The machine fund (₹/print hour) builds up
+money for the nozzle, the belts, the plate and eventually the next printer.
+
+**Labour is paid before the split, not out of it.** Whoever pulls the supports
+gets paid for that time first; only what's left over is profit to divide. That
+way the person doing the boring work isn't quietly subsidising the other one.
+
+## Rates
+
+Stored in `~/.config/printprice.json`, created on first `--save`.
+
+| key | meaning | default |
+|---|---|---|
+| `fil` | filament, ₹/kg | 800 |
+| `fail` | % of prints scrapped | 15 |
+| `watts` | average draw while printing | 120 |
+| `tariff` | electricity, ₹/unit | 8 |
+| `consum` | nozzle, plate, glue — ₹/kg pushed | 20 |
+| `fund` | machine fund, ₹/print hour | 10 |
+| `labour` | hands-on time, ₹/hour | 150 |
+| `setup` | minutes a plate — slicing, prep, popping parts off | 10 |
+| `finish` | minutes a part — supports, sanding | 0 |
+| `mywork` | % of the hands-on time I do | 100 |
+| `pack` | packaging, ₹/unit | 0 |
+| `markup` | default multiplier on cost | 2.5 |
+| `share` | friend's cut, % of profit | 50 |
+
+Check `watts` against a plug meter if you ever get one, and `tariff` against the
+top slab on the electricity bill rather than the headline rate.
+
+## Bambu Studio
+
+The `Price` field under Filament settings is labelled **money/kg** — no currency
+attached, it just multiplies grams. Put **800** there and the slicer reports
+true filament cost; everything else belongs in this tool, because the slicer
+only knows grams and can't see failures, wear or your time.
+
+The tool also prints a *loaded* ₹/kg if you'd rather the slicer's own estimate
+land near the real cost. It's only accurate at the throughput of the print it
+was calculated from, so it's a convenience, not the honest number.

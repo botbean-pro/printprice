@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print Pricing Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: two columns — inputs left, costed result right; stacks at 900px. */
+:root{
+  --bg:#e9ecef;
+  --surface:#ffffff;
+  --surface-2:#f2f4f6;
+  --ink:#161b21;
+  --ink-2:#55606b;
+  --ink-3:#8a949e;
+  --line:#d3d9df;
+  --accent:#d4541c;        /* filament orange */
+  --accent-soft:#fbe9e0;
+  --good:#0d7a66;          /* profit teal */
+  --good-soft:#dff0eb;
+  --warn:#9a6a00;
+  --display:'Archivo',system-ui,sans-serif;
+  --body:'IBM Plex Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#13171b;
+    --surface:#1b2026;
+    --surface-2:#232a31;
+    --ink:#eef1f4;
+    --ink-2:#a6b0ba;
+    --ink-3:#717d88;
+    --line:#2e3740;
+    --accent:#ff7a45;
+    --accent-soft:#3a2117;
+    --good:#3fc0a4;
+    --good-soft:#12332d;
+    --warn:#d8a233;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#13171b;
+  --surface:#1b2026;
+  --surface-2:#232a31;
+  --ink:#eef1f4;
+  --ink-2:#a6b0ba;
+  --ink-3:#717d88;
+  --line:#2e3740;
+  --accent:#ff7a45;
+  --accent-soft:#3a2117;
+  --good:#3fc0a4;
+  --good-soft:#12332d;
+  --warn:#d8a233;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--body);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 64px}
+header{margin-bottom:22px}
+h1{
+  font-family:var(--display);font-weight:700;font-size:clamp(26px,4vw,36px);
+  letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance;
+}
+.sub{color:var(--ink-2);margin:0;max-width:62ch}
+.cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:16px 16px 18px;margin-bottom:16px;
+}
+.card h2{
+  font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-3);margin:0 0 14px;
+}
+.field{display:grid;grid-template-columns:1fr 104px;gap:10px;align-items:center;margin-bottom:9px}
+.field label{font-size:13.5px;color:var(--ink-2)}
+.field label b{color:var(--ink);font-weight:500}
+.field .hint{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.35}
+input[type=number],input[type=text]{
+  width:100%;font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums;
+  padding:7px 9px;border:1px solid var(--line);border-radius:6px;
+  background:var(--surface-2);color:var(--ink);text-align:right;
+}
+input[type=text]{text-align:left}
+input:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
+.tile .k{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.tile .v{font-family:var(--mono);font-weight:600;font-size:clamp(20px,3.2vw,26px);
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:5px}
+.tile .n{font-size:11.5px;color:var(--ink-3);margin-top:3px}
+.tile.price{border-color:var(--accent);background:var(--accent-soft)}
+.tile.price .v{color:var(--accent)}
+.tile.mine .v,.tile.theirs .v{color:var(--good)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{
+  text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--ink-3);font-weight:600;padding:0 0 8px;border-bottom:1px solid var(--line);
+}
+th.num,td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td .why{display:block;font-size:11.5px;color:var(--ink-3);font-family:var(--body)}
+.bar{height:4px;border-radius:2px;background:var(--accent);opacity:.75;margin-top:6px}
+tfoot td{border-top:2px solid var(--ink);border-bottom:none;padding-top:11px;font-weight:600}
+.slicer{border-color:var(--accent)}
+.slicerbox{
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+  background:var(--surface-2);border:1px dashed var(--line);border-radius:8px;padding:12px 14px;
+}
+.slicerbox .big{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--accent);
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+button.copy{
+  font-family:var(--body);font-size:13px;font-weight:500;padding:7px 13px;cursor:pointer;
+  background:var(--ink);color:var(--bg);border:none;border-radius:6px;
+}
+button.copy:hover{opacity:.87}
+button.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{font-size:13px;color:var(--ink-2);margin:12px 0 0}
+.note code{font-family:var(--mono);font-size:12.5px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.takehome{
+  margin-top:12px;padding:11px 13px;border-radius:8px;background:var(--good-soft);
+  border:1px solid var(--line);font-size:13.5px;color:var(--ink);
+}
+.takehome b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.takehome span{display:block;color:var(--ink-2);font-size:12.5px;margin-top:3px}
+.flag{
+  margin-top:12px;font-size:13px;color:var(--ink-2);border-left:3px solid var(--warn);
+  padding:2px 0 2px 11px;
+}
+.sanity{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{
+  font-size:12px;font-family:var(--mono);font-variant-numeric:tabular-nums;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;color:var(--ink-2);
+}
+.chip b{color:var(--ink);font-weight:600}
+footer{margin-top:26px;font-size:12.5px;color:var(--ink-3);max-width:70ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Print Pricing Calculator</h1>
+  <p class="sub">Raw cost per print, then the price, then the split. Set your shop rates once; change only weight and print time per product. Everything in ₹.</p>
+</header>
+
+<div class="cols">
+  <div>
+    <div class="card">
+      <h2>This print</h2>
+      <div class="field">
+        <label for="pname"><b>Product</b></label>
+        <input type="text" id="pname" value="Hogwarts pen stand">
+      </div>
+      <div class="field">
+        <label for="grams"><b>Filament used</b><span class="hint">grams, from the slicer</span></label>
+        <input type="number" id="grams" value="120" min="0" step="1">
+      </div>
+      <div class="field">
+        <label for="hours"><b>Print time</b><span class="hint">hours, from the slicer</span></label>
+        <input type="number" id="hours" value="4" min="0" step="0.25">
+      </div>
+      <div class="field">
+        <label for="qty"><b>Parts per plate</b><span class="hint">weight + time are for the whole plate</span></label>
+        <input type="number" id="qty" value="1" min="1" step="1">
+      </div>
+      <div class="field">
+        <label for="finish"><b>Finishing</b><span class="hint">minutes a part — supports, sanding, assembly</span></label>
+        <input type="number" id="finish" value="12" min="0" step="1">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Shop rates — set once</h2>
+      <div class="field">
+        <label for="fil"><b>Filament</b><span class="hint">₹ per kg, what you paid</span></label>
+        <input type="number" id="fil" value="800" min="0" step="10">
+      </div>
+      <div class="field">
+        <label for="fail"><b>Failure rate</b><span class="hint">% of prints you scrap</span></label>
+        <input type="number" id="fail" value="15" min="0" max="60" step="1">
+      </div>
+      <div class="field">
+        <label for="watts"><b>Printer draw</b><span class="hint">watts average — ~120 W for PLA on a P-series</span></label>
+        <input type="number" id="watts" value="120" min="0" step="5">
+      </div>
+      <div class="field">
+        <label for="tariff"><b>Electricity</b><span class="hint">₹ per unit, top slab on your bill</span></label>
+        <input type="number" id="tariff" value="8" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label for="consum"><b>Consumables</b><span class="hint">₹ per kg — nozzle, plate, glue, lube</span></label>
+        <input type="number" id="consum" value="20" min="0" step="5">
+      </div>
+      <div class="field">
+        <label for="fund"><b>Machine fund</b><span class="hint">₹ per print hour, saved for repairs</span></label>
+        <input type="number" id="fund" value="10" min="0" step="1">
+      </div>
+      <div class="field">
+        <label for="labour"><b>Labour rate</b><span class="hint">₹ per hour for hands-on time</span></label>
+        <input type="number" id="labour" value="150" min="0" step="10">
+      </div>
+      <div class="field">
+        <label for="setup"><b>Setup</b><span class="hint">minutes a plate — slicing, prep, popping parts off</span></label>
+        <input type="number" id="setup" value="10" min="0" step="1">
+      </div>
+      <div class="field">
+        <label for="pack"><b>Packaging</b><span class="hint">₹ per unit — set above 0 when you start shipping</span></label>
+        <input type="number" id="pack" value="0" min="0" step="5">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Price and split</h2>
+      <div class="field">
+        <label for="markup"><b>Markup</b><span class="hint">× raw cost. 2.5–3× is normal for décor</span></label>
+        <input type="number" id="markup" value="2.5" min="1" step="0.1">
+      </div>
+      <div class="field">
+        <label for="override"><b>Or set price</b><span class="hint">₹ — leave 0 to use the markup</span></label>
+        <input type="number" id="override" value="0" min="0" step="10">
+      </div>
+      <div class="field">
+        <label for="mywork"><b>Work you do</b><span class="hint">% of the finishing — the rest is your friend's</span></label>
+        <input type="number" id="mywork" value="100" min="0" max="100" step="5">
+      </div>
+      <div class="field">
+        <label for="share"><b>Friend's share</b><span class="hint">% of the profit, not of the price</span></label>
+        <input type="number" id="share" value="50" min="0" max="100" step="5">
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="tiles">
+      <div class="tile"><div class="k">Raw cost</div><div class="v" id="t-cost">₹214</div><div class="n" id="t-costn">per unit</div></div>
+      <div class="tile price"><div class="k">Sell at</div><div class="v" id="t-price">₹535</div><div class="n" id="t-pricen">2.5× cost</div></div>
+      <div class="tile mine"><div class="k">Your cut</div><div class="v" id="t-mine">₹161</div><div class="n" id="t-minen">50% of profit</div></div>
+      <div class="tile theirs"><div class="k">Friend's cut</div><div class="v" id="t-theirs">₹161</div><div class="n" id="t-theirsn">50% of profit</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Where the cost goes — <span id="h-name">Hogwarts pen stand</span></h2>
+      <table>
+        <thead>
+          <tr><th>Line</th><th class="num">₹</th><th class="num">share</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+        <tfoot>
+          <tr><td>Raw cost per unit</td><td class="num" id="f-total">214</td><td class="num">100%</td></tr>
+        </tfoot>
+      </table>
+      <div class="sanity" id="sanity"></div>
+      <div class="takehome" id="takehome"></div>
+      <div class="flag" id="flag"></div>
+    </div>
+
+    <div class="card slicer">
+      <h2>What to type in the slicer</h2>
+      <p class="note" style="margin:0 0 12px">Bambu Studio's <code>Price</code> field is <code>money/kg</code> — no currency attached, so rupees work. Two honest ways to fill it:</p>
+      <div class="slicerbox">
+        <div>
+          <div style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600">Raw filament only</div>
+          <div class="big" id="s-raw">800</div>
+          <div style="font-size:12px;color:var(--ink-3)">Slicer shows true material cost. Overheads live here instead.</div>
+        </div>
+        <button class="copy" id="c-raw" type="button">Copy</button>
+      </div>
+      <div class="slicerbox" style="margin-top:10px">
+        <div>
+          <div style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600">Loaded — filament + scrap + power + consumables</div>
+          <div class="big" id="s-loaded">993</div>
+          <div style="font-size:12px;color:var(--ink-3)">Slicer's cost estimate becomes near-enough your real cost. Add <span id="s-addon">₹40</span> per unit for machine fund and packaging.</div>
+        </div>
+        <button class="copy" id="c-loaded" type="button">Copy</button>
+      </div>
+      <p class="note">The loaded figure folds electricity in at this print's speed (<span id="s-gph">30.0</span> g/hr). Tall, slow, hollow prints burn more power per gram than that; chunky fast ones burn less. For mixed work, keep the slicer on <b>raw filament</b> and let this page do the rest.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Formula follows the standard one used across print-pricing guides: material ÷ (1 − failure rate), plus electricity, plus wear, plus a machine fund, plus packaging — markup applied last. Profit is split after every cost is paid, so neither of you is funding the other's filament.
+</footer>
+</div>
+
+<script>
+(function(){
+  var ids=['pname','grams','hours','qty','finish','fil','fail','watts','tariff','consum','fund','labour','setup','pack','mywork','markup','override','share'];
+  var el={}; ids.forEach(function(i){el[i]=document.getElementById(i);});
+
+  try{
+    var saved=JSON.parse(localStorage.getItem('printPricing')||'{}');
+    ids.forEach(function(i){ if(saved[i]!==undefined && saved[i]!=='') el[i].value=saved[i]; });
+  }catch(e){}
+
+  function num(i,min){ var v=parseFloat(el[i].value); if(!isFinite(v)) v=0; if(min!==undefined&&v<min) v=min; return v; }
+  function rs(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
+  function rs1(n){ return '₹'+(Math.round(n*10)/10).toLocaleString('en-IN',{minimumFractionDigits:1,maximumFractionDigits:1}); }
+
+  function calc(){
+    var grams=num('grams',0), hours=num('hours',0), qty=Math.max(1,Math.round(num('qty',1)));
+    var fil=num('fil',0), fail=Math.min(59,num('fail',0))/100, watts=num('watts',0), tariff=num('tariff',0);
+    var consum=num('consum',0), fund=num('fund',0), pack=num('pack',0);
+    var finish=num('finish',0), labour=num('labour',0), setup=num('setup',0);
+    var mywork=Math.min(100,num('mywork',0))/100;
+    var markup=num('markup',1), override=num('override',0), share=Math.min(100,num('share',0))/100;
+
+    // per plate
+    var matGood   = grams/1000*fil;
+    var scrap     = matGood/(1-fail) - matGood;
+    var power     = watts/1000*hours*tariff;
+    var wear      = grams/1000*consum;
+    var machine   = hours*fund;
+    var setupCost = setup/60*labour;
+    var finishCost= finish*qty/60*labour;
+    var packTotal = pack*qty;
+    var plate     = matGood+scrap+power+wear+machine+setupCost+finishCost+packTotal;
+    var cost      = plate/qty;
+
+    var price = override>0 ? override : cost*markup;
+    var profit = price-cost;
+    var theirs = profit*share, mine = profit-theirs;
+    var margin = price>0 ? profit/price*100 : 0;
+    var realMarkup = cost>0 ? price/cost : 0;
+    var gph = hours>0 ? grams/hours : 0;
+
+    // slicer values
+    var loadedPerKg = fil/(1-fail) + consum + (gph>0 ? watts/gph*tariff : 0);
+    var addon = (machine+packTotal)/qty;
+
+    document.getElementById('h-name').textContent = el.pname.value || 'this print';
+    document.getElementById('t-cost').textContent = rs(cost);
+    document.getElementById('t-costn').textContent = qty>1 ? 'per unit · '+rs(plate)+' the plate' : 'per unit';
+    document.getElementById('t-price').textContent = rs(price);
+    document.getElementById('t-pricen').textContent = (Math.round(realMarkup*100)/100)+'× cost · '+Math.round(margin)+'% margin';
+    document.getElementById('t-mine').textContent = rs(mine);
+    document.getElementById('t-minen').textContent = Math.round((1-share)*100)+'% of profit';
+    document.getElementById('t-theirs').textContent = rs(theirs);
+    document.getElementById('t-theirsn').textContent = Math.round(share*100)+'% of profit';
+
+    var lines=[
+      ['Filament', matGood/qty, grams+' g at '+rs(fil)+'/kg'],
+      ['Scrap allowance', scrap/qty, Math.round(fail*100)+'% failure rate — the prints you bin'],
+      ['Electricity', power/qty, (Math.round(watts/1000*hours*100)/100)+' units over '+hours+' h at '+rs1(tariff)+'/unit'],
+      ['Nozzle, plate, glue', wear/qty, rs(consum)+'/kg of filament pushed'],
+      ['Machine fund', machine/qty, hours+' h at '+rs(fund)+'/h — repairs and replacement'],
+      ['Setup labour', setupCost/qty, setup+' min a plate at '+rs(labour)+'/h'],
+      ['Finishing labour', finishCost/qty, finish+' min a part — supports, sanding'],
+      ['Packaging', pack, 'box, wrap, tag']
+    ];
+    lines = lines.filter(function(l){ return l[1] > 0.005; });
+    var tb=document.getElementById('rows'); tb.innerHTML='';
+    lines.forEach(function(l){
+      var pct = cost>0 ? l[1]/cost*100 : 0;
+      var tr=document.createElement('tr');
+      var td1=document.createElement('td');
+      td1.textContent=l[0];
+      var why=document.createElement('span'); why.className='why'; why.textContent=l[2];
+      td1.appendChild(why);
+      var bar=document.createElement('div'); bar.className='bar'; bar.style.width=Math.max(0,Math.min(100,pct))+'%';
+      td1.appendChild(bar);
+      var td2=document.createElement('td'); td2.className='num'; td2.textContent=Math.round(l[1]*10)/10;
+      var td3=document.createElement('td'); td3.className='num'; td3.textContent=Math.round(pct)+'%';
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tb.appendChild(tr);
+    });
+    document.getElementById('f-total').textContent=Math.round(cost);
+
+    var chips=[
+      ['Throughput', (Math.round(gph*10)/10)+' g/hr'],
+      ['Profit per print hour', hours>0 ? rs(profit*qty/hours) : '—'],
+      ['Cost per gram', grams>0 ? rs1(cost*qty/grams) : '—'],
+      ['Break-even', (profit>0? 'sells above cost' : 'LOSS')]
+    ];
+    var sc=document.getElementById('sanity'); sc.innerHTML='';
+    chips.forEach(function(c){
+      var d=document.createElement('span'); d.className='chip';
+      d.appendChild(document.createTextNode(c[0]+' '));
+      var b=document.createElement('b'); b.textContent=c[1]; d.appendChild(b);
+      sc.appendChild(d);
+    });
+
+    var th=document.getElementById('takehome');
+    var labUnit=(setupCost+finishCost)/qty;
+    if(labUnit>0.005 && profit>0){
+      var myLab=labUnit*mywork, theirLab=labUnit-myLab;
+      var mins=setup/qty+finish;
+      th.innerHTML='';
+      var p1=document.createElement('div');
+      p1.appendChild(document.createTextNode('Take-home: you '));
+      var b1=document.createElement('b'); b1.textContent=rs(mine+myLab); p1.appendChild(b1);
+      p1.appendChild(document.createTextNode(' ('+rs(mine)+' profit + '+rs(myLab)+' labour), friend '));
+      var b2=document.createElement('b'); b2.textContent=rs(theirs+theirLab); p1.appendChild(b2);
+      if(theirLab>0.005) p1.appendChild(document.createTextNode(' ('+rs(theirs)+' profit + '+rs(theirLab)+' labour)'));
+      var sp=document.createElement('span');
+      sp.textContent=(Math.round(mins*10)/10)+' min of hands-on time a part, paid out of cost before anything is split.';
+      p1.appendChild(sp);
+      th.appendChild(p1);
+    th.style.display=''; } else { th.textContent=''; th.style.display='none'; }
+
+    var flag=document.getElementById('flag');
+    if(profit<=0){ flag.textContent='This price does not cover the cost. Raise the price or cut the time.'; }
+    else if(realMarkup<2){ flag.textContent='Under 2× cost leaves nothing for a reprint when one fails. Most sellers hold 2.5–3× on décor pieces.'; }
+    else if(hours>0 && profit*qty/hours < 20){ flag.textContent='Under ₹20 of profit per print hour — the plate is tied up a long time for the return. Print more per plate or charge more.'; }
+    else { flag.textContent=''; }
+
+    document.getElementById('s-raw').textContent=Math.round(fil);
+    document.getElementById('s-loaded').textContent=Math.round(loadedPerKg);
+    document.getElementById('s-addon').textContent=rs(addon);
+    document.getElementById('s-gph').textContent=Math.round(gph*10)/10;
+
+    var store={}; ids.forEach(function(i){store[i]=el[i].value;});
+    try{ localStorage.setItem('printPricing',JSON.stringify(store)); }catch(e){}
+  }
+
+  ids.forEach(function(i){ el[i].addEventListener('input',calc); });
+
+  function copier(btnId,valId){
+    var b=document.getElementById(btnId);
+    b.addEventListener('click',function(){
+      var t=document.getElementById(valId).textContent;
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t).then(function(){
+          b.textContent='Copied'; setTimeout(function(){b.textContent='Copy';},1400);
+        }).catch(function(){ b.textContent=t; });
+      } else { b.textContent=t; }
+    });
+  }
+  copier('c-raw','s-raw'); copier('c-loaded','s-loaded');
+
+  calc();
+})();
+</script>
+</body>
+</html>

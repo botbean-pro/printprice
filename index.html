@@ -533,6 +533,11 @@ function renderList(){
 
 function renderLayouts(p){
   var tb = document.getElementById("layouts");
+  var ae = document.activeElement, keep = null;
+  if(ae && ae.dataset && ae.dataset.lid){
+    keep = { lid:ae.dataset.lid, key:ae.dataset.key, s:null, e:null };
+    try{ keep.s = ae.selectionStart; keep.e = ae.selectionEnd; }catch(err){}
+  }
   tb.innerHTML = "";
   var sel = currentLayout(p);
 
@@ -554,7 +559,10 @@ function renderLayouts(p){
     var tr = document.createElement("tr");
     tr.className="lrow";
     tr.setAttribute("aria-current", L.id===sel.id ? "true":"false");
-    tr.addEventListener("click", function(){ p.selLayout=L.id; save(); renderAll(); });
+    tr.addEventListener("click", function(){
+      if(p.selLayout === L.id) return;
+      p.selLayout=L.id; save(); renderAll();
+    });
 
     function cell(val, key, step, cls){
       var td=document.createElement("td"); td.className = cls==="lbl" ? "" : "num";
@@ -563,7 +571,14 @@ function renderLayouts(p){
       if(cls==="lbl") i.className="lbl";
       i.value = val; if(step) i.step=step; if(cls!=="lbl") i.min = key==="qty" ? "1":"0";
       i.setAttribute("aria-label", key+" for "+(L.label||"layout"));
-      i.addEventListener("click", function(ev){ ev.stopPropagation(); p.selLayout=L.id; save(); renderAll(); });
+      i.dataset.lid = L.id; i.dataset.key = key;
+      // only rebuild when the click actually changes which layout is selected,
+      // otherwise the input being typed into is destroyed under the cursor
+      i.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        if(p.selLayout === L.id) return;
+        p.selLayout = L.id; save(); renderAll();
+      });
       i.addEventListener("input", function(){
         if(key==="label") L.label = i.value;
         else {
@@ -609,6 +624,14 @@ function renderLayouts(p){
     tr.appendChild(td8);
     tb.appendChild(tr);
   });
+
+  if(keep){
+    var back = tb.querySelector('input[data-lid="'+keep.lid+'"][data-key="'+keep.key+'"]');
+    if(back){
+      back.focus();
+      if(keep.s !== null){ try{ back.setSelectionRange(keep.s, keep.e); }catch(err){} }
+    }
+  }
 }
 
 function renderRates(){

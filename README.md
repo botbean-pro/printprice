@@ -28,7 +28,9 @@ can carry different prices — sell singles at ₹549 and plate-of-four units at
 ₹449 if that's the deal. It takes either a multiplier or a flat price, and the
 toggle converts between them, so switching from `2.5×` to a fixed price starts
 you at whatever that multiplier came to. Prices worked out from a multiplier
-round up to the next ₹10; a price you type is used exactly as typed. Every
+round up to a tidy number: ₹10 steps from ₹100 up, smaller below that (₹5
+around ₹90, ₹1 under ₹20) so rounding never moves a price by more than about
+10%. A price you type is used exactly as typed. Every
 layout's price shows in the table so you can compare them at a glance.
 
 **Shop rates are behind a password**, so someone browsing the page can read the
@@ -102,7 +104,8 @@ hours whether it weighs 20 g or 200 g. The machine fund (₹/print hour) builds 
 money for the nozzle, the belts, the plate and eventually the next printer.
 
 **The payout is rounded so you can actually hand it over.** Your friend's share
-goes to the nearest ₹10 and you take the remainder, so the two always add back
+goes to the nearest tidy step (₹10 on a big pot, down to ₹1 on a small one)
+and you take the remainder, so the two always add back
 to the real total rather than each being rounded and drifting apart.
 
 **Labour is paid before the split, not out of it.** Whoever pulls the supports
@@ -129,7 +132,7 @@ The web version keeps its own copy in browser storage.
 | `pack` | packaging, ₹/unit | 0 |
 | `markup` | default multiplier on cost | 2.5 |
 | `share` | friend's cut, % of profit | 50 |
-| `round` | round worked-out prices up to the nearest | 10 |
+| `round` | largest step prices round up to (smaller on cheap parts) | 10 |
 
 Check `watts` against a plug meter if you ever get one, and `tariff` against the
 top slab on the electricity bill rather than the headline rate.

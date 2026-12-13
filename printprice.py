@@ -172,8 +172,28 @@ def cost_of(grams, hours, qty, r):
     return [l for l in lines if l[1] > 0.0005]
 
 
+def nice_step(amount, max_step):
+    """Rounding step that shrinks with the amount, so it never moves a price by
+    more than ~10%: a flat 10 turned every multiplier on a 6-rupee part into
+    the same 20. Steps run 1, 2, 5, 10, 20, 50 ... capped at max_step.
+    Same as niceStep() in the web app."""
+    if not max_step or max_step <= 0:
+        return 0
+    cap = min(max_step, abs(amount) / 10.0)
+    best = min(1, max_step)
+    k = 1
+    while k <= cap:
+        for m in (1, 2, 5):
+            if m * k > cap:
+                return best
+            best = m * k
+        k *= 10
+    return best
+
+
 def round_up(price, step):
     """Tidy a worked-out price up to the next step. A price you typed is left alone."""
+    step = nice_step(price, step)
     if step and step > 0:
         return math.ceil(price / step) * step
     return price
@@ -184,6 +204,7 @@ def split_pay(pot, share_frac, step):
     two always add back to the real total. floor(x+.5) to match the web app,
     which uses Math.round rather than Python's banker's rounding."""
     theirs = pot * share_frac
+    step = nice_step(pot, step)
     if step and step > 0:
         theirs = math.floor(theirs / step + 0.5) * step
     theirs = max(0.0, min(pot, theirs))
@@ -273,9 +294,10 @@ def report(name, grams, hours, qty, r, fixed_price=None):
         print("              %s to share on each: %s profit%s"
               % (inr(pot), inr(profit),
                  (" + %s labour" % inr(labour_unit)) if labour_unit > 0.005 else ""))
-        if r["round"] > 0 and abs(drift) >= 0.5:
+        step = nice_step(pot, r["round"])
+        if step > 0 and abs(drift) >= 0.5:
             print("              their share rounded to the nearest %s, so you %s %s"
-                  % (inr(r["round"]),
+                  % (inr(step),
                      "keep an extra" if drift > 0 else "hand over",
                      inr(abs(drift))))
         if labour_unit > 0.005:

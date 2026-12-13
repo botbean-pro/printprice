@@ -500,8 +500,21 @@ function priceOf(L, unitCost, r){
   var pr = L.price || {mode:"markup", value:2.5};
   if(pr.mode==="fixed") return pr.value;
   var raw = unitCost*pr.value;
-  var step = r && r.round > 0 ? r.round : 0;
+  var step = niceStep(raw, r ? r.round : 0);
   return step ? Math.ceil(raw/step)*step : raw;
+}
+function niceStep(amount, max){
+  // The rounding step shrinks with the amount, so it never moves a price by
+  // more than ~10%: a flat ₹10 step turned every multiplier on a ₹6 part into
+  // the same ₹20. Steps run 1, 2, 5, 10, 20, 50 ... and never exceed the
+  // "Round price up" rate, which acts as the ceiling.
+  if(!(max > 0)) return 0;
+  var cap = Math.min(max, Math.abs(amount)/10), best = Math.min(1, max);
+  for(var k=1; k<=cap; k*=10){
+    var m=[1,2,5];
+    for(var i=0;i<m.length;i++){ if(m[i]*k > cap) return best; best = m[i]*k; }
+  }
+  return best;
 }
 
 function splitPay(pot, shareFrac, step){
@@ -751,7 +764,7 @@ function renderMain(){
   // the pot is everything the two of you share: profit plus the labour money
   var pot = profit + labourUnit;
   var theirRaw = theirsCut + theirLab;
-  var step = r.round > 0 ? r.round : 0;
+  var step = niceStep(pot, r.round);
   var pay = splitPay(pot, pot > 0 ? theirRaw/pot : 0, step);
   var odd = pay.mine - (mineCut + myLab);
 

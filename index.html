@@ -753,7 +753,12 @@ function renderMain(){
 
   var steps=document.getElementById("steps");
   steps.innerHTML="";
-  var presets = L.price.mode==="markup" ? [2,2.5,3,3.5] : [299,399,499,599,699];
+  // fixed-price chips follow this part's cost: flat ₹299-699 made no sense on a ₹6 keychain
+  var presets = L.price.mode==="markup" ? [2,2.5,3,3.5]
+    : [2,3,4,5,8].map(function(m){
+        var raw=c.unit*m, s=niceStep(raw, r.round);
+        return s ? Math.ceil(raw/s)*s : Math.round(raw);
+      }).filter(function(v,i,a){ return v>0 && a.indexOf(v)===i; });
   presets.forEach(function(v){
     var b=document.createElement("button"); b.type="button";
     b.textContent = L.price.mode==="markup" ? v+"×" : inr(v);

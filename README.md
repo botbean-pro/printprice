@@ -12,9 +12,17 @@ Two versions of the same maths:
 ## The web version
 
 Saved prints sit in a rail down the left, like a chat list. Click one to price
-it; `+ New print` starts another. Everything is kept in that browser's local
-storage, so it does not follow you to another device — there's a backup
-box inside Shop rates that copies the lot as text.
+it; `+ New print` starts another. Without an invite link everything stays in that
+browser's local storage. There's a backup box inside Shop rates that copies the
+lot as text.
+
+**Sync.** Two people can share one list. Each has a private invite link
+(`…/printprice/#join=CODE`); opening it on any device signs that device in, asks
+for a name the first time, and adds whatever prints were already saved there.
+Prints and rates then match within about five seconds, and each person sees the
+split from their own side, with the other's name on it. Edits made offline are
+sent later. If both change the same print, the changes are merged field by field;
+if both change the same field, the last one to sync wins.
 
 **Plate layouts.** Each print holds as many layouts as you want: one part on the
 plate, four, however many fit. Each row takes that plate's *total* grams and
@@ -37,6 +45,14 @@ layout's price shows in the table so you can compare them at a glance.
 rates but not change them. That is a lid, not a lock: it is a static site, the
 check runs in the browser, and anyone who opens devtools can get past it. It
 exists to stop accidental edits, nothing more.
+
+### The sync server
+
+`server/` is one Vercel function (project `printprice-sync`) in front of an
+Upstash Redis store. The page itself still comes from GitHub Pages. Deploy with
+`vercel deploy --prod` from inside `server/`. To replace a leaked link, change
+`SYNC_CODE_A` or `SYNC_CODE_B` in the Vercel project and redeploy. The codes are
+never in this repo.
 
 ## Using it
 
@@ -115,7 +131,8 @@ way the person doing the boring work isn't quietly subsidising the other one.
 ## Rates
 
 The CLI stores these in `~/.config/printprice.json`, created on first `--save`.
-The web version keeps its own copy in browser storage.
+The web version keeps its own copy, shared between both people when sync is on;
+the CLI does not sync.
 
 | key | meaning | default |
 |---|---|---|

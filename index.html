@@ -76,6 +76,23 @@ body{
 .item .del[data-arm="1"]{opacity:1;color:#fff;background:var(--accent)}
 .railfoot{padding:10px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink-3)}
 
+.railfoot .who{display:block;margin:8px 0 3px}
+.railfoot input{width:100%;font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);
+  border-radius:6px;background:var(--surface);color:var(--ink)}
+.linkbtn{display:block;border:none;background:none;padding:0;margin-top:7px;font:inherit;color:var(--ink-2);
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left}
+.linkbtn:hover{color:var(--accent)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ink-3);margin-right:6px}
+.dot.on{background:var(--good)} .dot.bad{background:var(--warn)}
+#joindlg{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);
+  padding:20px;width:min(380px,calc(100vw - 32px))}
+#joindlg::backdrop{background:rgba(0,0,0,.45)}
+#joindlg h2{font-family:var(--display);font-size:18px;margin:0 0 6px}
+#joindlg label{display:block;font-size:13px;color:var(--ink-2);margin:12px 0 4px}
+#joindlg input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:7px;
+  background:var(--surface-2);color:var(--ink)}
+#joindlg .lockrow{margin-top:16px}
+
 /* ---- main ---- */
 .main{overflow-y:auto;min-height:0;padding:22px 22px 60px}
 .inner{max-width:900px;margin:0 auto}
@@ -203,7 +220,7 @@ tfoot td{border-top:2px solid var(--ink);border-bottom:none;padding-top:11px;fon
   width:100%;margin-top:9px;font-family:var(--mono);font-size:11.5px;min-height:76px;padding:9px;
   border:1px solid var(--line);border-radius:7px;background:var(--surface-2);color:var(--ink);resize:vertical;
 }
-.hid{display:none}
+.hid{display:none!important}
 
 .sanity{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .chip{font-size:12px;font-family:var(--mono);font-variant-numeric:tabular-nums;background:var(--surface-2);
@@ -245,7 +262,18 @@ button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-vi
     <p class="tag">Saved prints, costed in ₹</p>
     <button class="newbtn" id="newprint" type="button">+ New print</button>
     <div class="list" id="list"></div>
-    <div class="railfoot">Saved in this browser only.<br>Back it up from Shop rates.</div>
+    <div class="railfoot">
+      <div id="foot-local">Saved in this browser only.<br>Back it up from Shop rates.
+        <button class="linkbtn" id="joinbtn" type="button">I have an invite link</button>
+      </div>
+      <div id="foot-sync" class="hid">
+        <div role="status"><span class="dot" id="syncdot"></span><span id="syncmsg"></span></div>
+        <label class="who" for="myname">Your name</label>
+        <input type="text" id="myname" maxlength="24" autocomplete="off" placeholder="Your name">
+        <div id="partner" style="margin-top:7px"></div>
+        <button class="linkbtn" id="mylink" type="button">Copy link for my other devices</button>
+      </div>
+    </div>
   </aside>
   <div class="ov" id="ov"></div>
 
@@ -277,7 +305,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-vi
         <div class="tiles">
           <div class="tile"><div class="k">Cost per unit</div><div class="v" id="t-cost">₹0</div></div>
           <div class="tile g"><div class="k">Your take-home</div><div class="v" id="t-mine">₹0</div></div>
-          <div class="tile g"><div class="k">Friend's take-home</div><div class="v" id="t-theirs">₹0</div></div>
+          <div class="tile g"><div class="k" id="k-theirs">Friend's take-home</div><div class="v" id="t-theirs">₹0</div></div>
         </div>
         <div class="takehome" id="takehome"></div>
         <div class="sanity" id="sanity"></div>
@@ -344,7 +372,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-vi
           <div class="backup hid" id="backuprow">
             <button class="btn ghost" id="exp" type="button">Show backup</button>
             <button class="btn ghost" id="imp" type="button">Restore from backup</button>
-            <span style="font-size:12.5px;color:var(--ink-3)">Prints live in this browser. Copy this text to move them.</span>
+            <span style="font-size:12.5px;color:var(--ink-3)">Copy this text to keep a backup.</span>
             <textarea id="backuptext" class="hid" spellcheck="false" aria-label="Backup data"></textarea>
           </div>
         </div>
@@ -374,6 +402,22 @@ button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-vi
   </main>
 </div>
 
+<dialog id="joindlg">
+  <form id="joinform">
+    <h2 id="jointitle"></h2>
+    <p class="note" id="joinnote"></p>
+    <div id="joinlinkrow"><label for="joinlink">Invite link</label>
+      <input type="text" id="joinlink" autocomplete="off" spellcheck="false"></div>
+    <div id="joinnamerow"><label for="joinname">Your name</label>
+      <input type="text" id="joinname" maxlength="24" autocomplete="off"></div>
+    <div class="lockrow">
+      <button class="btn" type="submit" id="joingo"></button>
+      <button class="btn ghost" type="button" id="joincancel">Not now</button>
+      <span class="lockmsg" id="joinmsg" role="alert"></span>
+    </div>
+  </form>
+</dialog>
+
 <script>
 (function(){
 "use strict";
@@ -381,6 +425,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-vi
 var PW_SHA = "30313361d75722c488c2fdc187a67417d205c6caf580366ad60d1c2ae427cfe3";
 var PW_DJB = 2620484813;   // fallback where crypto.subtle is unavailable
 var KEY = "printPricing.v2";
+var SYNC_KEY = "printPricing.sync.v1";
+var SYNC_URL = "https://printprice-sync.vercel.app/api/sync";
 
 var RATE_DEFS = [
   ["fil",    "Filament",      "₹/kg",          800, 10],
@@ -415,6 +461,11 @@ function seedPrint(){
   };
 }
 
+function blankPrint(){
+  return { id:uid(), name:"New print", finish:0, selLayout:null,
+           layouts:[{id:uid(),label:"One up",qty:1,grams:100,hours:3,price:{mode:"markup",value:2.5}}] };
+}
+
 var state = { rates: defaultRates(), prints: [], sel: null, unlocked:false };
 
 function load(){
@@ -429,6 +480,11 @@ function load(){
       }
     }
   }catch(e){}
+  fixUp();
+  if(!state.prints.length){ var p=seedPrint(); state.prints=[p]; state.sel=p.id; }
+  if(!byId(state.sel)) state.sel = state.prints[0].id;
+}
+function fixUp(){
   // older saves kept one price per print; give each layout its own copy
   state.prints.forEach(function(pr){
     (pr.layouts||[]).forEach(function(L){
@@ -439,13 +495,14 @@ function load(){
     });
     delete pr.price;
   });
-  if(!state.prints.length){ var p=seedPrint(); state.prints=[p]; state.sel=p.id; }
-  if(!byId(state.sel)) state.sel = state.prints[0].id;
 }
-function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify({rates:state.rates, prints:state.prints, sel:state.sel})); }
-  catch(e){}
+function store(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify({rates:state.rates, prints:state.prints, sel:state.sel}));
+    if(S.code) localStorage.setItem(SYNC_KEY, JSON.stringify(S));
+  }catch(e){}
 }
+function save(){ store(); if(S.code) syncSoon(700); }
 function byId(id){
   for(var i=0;i<state.prints.length;i++) if(state.prints[i].id===id) return state.prints[i];
   return null;
@@ -552,9 +609,7 @@ function renderList(){
       if(x.getAttribute("data-arm")==="1"){
         state.prints = state.prints.filter(function(q){ return q.id!==p.id; });
         if(!state.prints.length){
-          var np=seedPrint(); np.name="New print";
-          np.layouts=[{id:uid(),label:"One up",qty:1,grams:100,hours:3,price:{mode:"markup",value:2.5}}];
-          state.prints=[np];
+          state.prints=[blankPrint()];
         }
         if(state.sel===p.id) state.sel = state.prints[0].id;
         save(); renderAll();
@@ -692,6 +747,9 @@ function renderRates(){
   g.innerHTML = "";
   RATE_DEFS.forEach(function(d){
     var key=d[0], label=d[1], unit=d[2], step=d[4];
+    // these two rates are written from person A's side of the split
+    if(key==="share")  label = me()==="a" ? other()+"\u2019s share" : "Your share";
+    if(key==="mywork") label = me()==="a" ? "Work you do" : "Work "+other()+" does";
     var row=document.createElement("div"); row.className="rate";
     var lb=document.createElement("div"); lb.className="lb";
     lb.appendChild(document.createTextNode(label));
@@ -728,11 +786,11 @@ function renderMain(){
   var price = priceOf(L, c.unit, r);
   var profit = price - c.unit;
   var share = Math.min(Math.max(r.share,0),100)/100;
-  var theirsCut = profit*share, mineCut = profit-theirsCut;
+  var bCut = profit*share, aCut = profit-bCut;
 
   var labourUnit = (r.setup/60*r.labour)/c.qty + p.finish/60*r.labour;
   var myW = Math.min(Math.max(r.mywork,0),100)/100;
-  var myLab = labourUnit*myW, theirLab = labourUnit-myLab;
+  var aLab = labourUnit*myW, bLab = labourUnit-aLab;
 
   document.getElementById("pname").value = p.name;
   document.getElementById("finish").value = p.finish;
@@ -768,14 +826,18 @@ function renderMain(){
 
   // the pot is everything the two of you share: profit plus the labour money
   var pot = profit + labourUnit;
-  var theirRaw = theirsCut + theirLab;
+  // B's share is always the rounded one, whoever is looking, so both people
+  // see the same two amounts
   var step = niceStep(pot, r.round);
-  var pay = splitPay(pot, pot > 0 ? theirRaw/pot : 0, step);
-  var odd = pay.mine - (mineCut + myLab);
+  var split = splitPay(pot, pot > 0 ? (bCut+bLab)/pot : 0, step);
+  var odd = split.mine - (aCut + aLab);
+  var iAmA = me()==="a", them = other();
+  var pay = iAmA ? split : { mine:split.theirs, theirs:split.mine };
 
   document.getElementById("t-cost").textContent = inr(c.unit);
   document.getElementById("t-mine").textContent = inr(pay.mine);
   document.getElementById("t-theirs").textContent = inr(pay.theirs);
+  document.getElementById("k-theirs").textContent = them+"\u2019s take-home";
 
   var th=document.getElementById("takehome");
   if(pot>0.005 && profit>0){
@@ -784,15 +846,17 @@ function renderMain(){
     var line=document.createElement("div");
     line.appendChild(document.createTextNode("You take "));
     var b1=document.createElement("b"); b1.textContent=inr(pay.mine); line.appendChild(b1);
-    line.appendChild(document.createTextNode(", your friend "));
+    line.appendChild(document.createTextNode(", "+(partnerName() || "your friend")+" "));
     var b2=document.createElement("b"); b2.textContent=inr(pay.theirs); line.appendChild(b2);
     line.appendChild(document.createTextNode(" — " + inr(pot) + " to share on each one: "
       + inr(profit) + " profit"
       + (labourUnit>0.005 ? " plus " + inr(labourUnit) + " of labour" : "") + "."));
     var sp=document.createElement("span");
     sp.textContent = (step && Math.abs(odd) >= 0.5
-        ? "Their share rounded to the nearest " + inr(step) + ", so you "
-          + (odd > 0 ? "keep an extra " : "hand over ") + inr(Math.abs(odd)) + ". "
+        ? (iAmA ? "Their" : "Your") + " share rounded to the nearest " + inr(step) + ", so "
+          + (iAmA ? (odd > 0 ? "you keep an extra " : "you hand over ")
+                  : them + (odd > 0 ? " keeps an extra " : " hands over "))
+          + inr(Math.abs(odd)) + ". "
         : "")
       + (labourUnit>0.005
         ? (Math.round((r.setup/c.qty + p.finish)*10)/10)
@@ -856,7 +920,7 @@ function renderMain(){
   document.getElementById("s-addon").textContent = inr((L.hours*r.fund)/c.qty + labourUnit + r.pack);
 }
 
-function renderAll(){ renderList(); renderLayouts(current()); renderMain(); renderRates(); }
+function renderAll(){ needFull=false; renderList(); renderLayouts(current()); renderMain(); renderRates(); renderFoot(); }
 function renderExceptLayouts(){ renderList(); renderMain(); }
 function renderExceptRates(){ renderList(); renderLayouts(current()); renderMain(); }
 
@@ -877,9 +941,7 @@ function checkPw(v){
 /* ---------------- wiring ---------------- */
 function wire(){
   document.getElementById("newprint").addEventListener("click", function(){
-    var p = { id:uid(), name:"New print", finish:0, selLayout:null,
-              layouts:[{id:uid(),label:"One up",qty:1,grams:100,hours:3,
-                        price:{mode:"markup",value:2.5}}] };
+    var p = blankPrint();
     state.prints.unshift(p); state.sel=p.id; save(); renderAll();
     var n=document.getElementById("pname"); n.focus(); n.select();
   });
@@ -955,9 +1017,16 @@ function wire(){
     try{
       var d=JSON.parse(ta.value);
       if(!d || !Array.isArray(d.prints) || !d.prints.length) throw new Error("no prints in that");
-      state.prints=d.prints;
+      if(S.code){
+        // shared list: put the backup's prints back without deleting anything newer
+        d.prints.forEach(function(p){
+          var have=byId(p.id);
+          if(have) fill(have, tidy(p)); else state.prints.push(p);
+        });
+        sortPrints();
+      } else state.prints=d.prints;
       if(d.rates) for(var k in state.rates){ if(typeof d.rates[k]==="number") state.rates[k]=d.rates[k]; }
-      state.sel=state.prints[0].id; save(); ta.classList.add("hid"); renderAll();
+      state.sel=state.prints[0].id; fixUp(); save(); ta.classList.add("hid"); renderAll();
     }catch(err){
       document.getElementById("lockmsg").textContent="That backup would not read.";
       setTimeout(function(){ document.getElementById("lockmsg").textContent=""; }, 2600);
@@ -971,7 +1040,293 @@ function wire(){
   ov.addEventListener("click", function(){ rail.classList.remove("open"); ov.classList.remove("open"); });
 }
 
-load(); wire(); renderAll();
+/* ---------------- sync ----------------
+   Two people, "a" and "b", share the prints and the rates. Every print is its own
+   record with a revision number. S.base remembers each record as the server last
+   had it, so "what did I change" is just a comparison against base, and that also
+   covers edits made offline or in an earlier visit. If both people changed the
+   same print, the changes are merged field by field. */
+var S = { code:null, me:null, joined:false, rev:0, names:{a:"",b:""}, base:{} };
+var POLL = 5000;
+var needFull = false, syncTimer = null, busy = false, fails = 0, status = "";
+
+function me(){ return S.me || "a"; }
+function partnerName(){ return S.code ? S.names[me()==="a" ? "b":"a"] : ""; }
+function other(){ return partnerName() || "Friend"; }
+
+// what gets shared for a print, always in the same key order so it compares as text
+function tidy(p){
+  return { name:String(p.name||""), finish:+p.finish||0, layouts:(p.layouts||[]).map(function(L){
+    return { id:L.id, label:String(L.label||""), qty:+L.qty||1, grams:+L.grams||0, hours:+L.hours||0,
+             price:{ mode:L.price.mode, value:+L.price.value||0 } };
+  }) };
+}
+function tidyRates(r){ var o={}; RATE_DEFS.forEach(function(d){ o[d[0]]=typeof r[d[0]]==="number" ? r[d[0]] : d[3]; }); return o; }
+function sameButIds(p, q){
+  function t(x){ var c=tidy(x); c.layouts.forEach(function(L){ delete L.id; }); return JSON.stringify(c); }
+  return t(p)===t(q);
+}
+// copy into the existing objects: the inputs on screen hold references to them
+function fill(p, d){
+  var old={}; p.layouts.forEach(function(L){ old[L.id]=L; });
+  p.name=d.name; p.finish=d.finish;
+  p.layouts = d.layouts.map(function(n){
+    var L=old[n.id] || {id:n.id};
+    L.label=n.label; L.qty=n.qty; L.grams=n.grams; L.hours=n.hours; L.price=n.price;
+    return L;
+  });
+}
+// ids start with the time they were made, so this is newest first
+function sortPrints(){ state.prints.sort(function(x,y){ return x.id<y.id ? 1 : x.id>y.id ? -1 : 0; }); }
+
+function locals(){
+  var o={ rates:tidyRates(state.rates) };
+  if(S.names[me()]) o["name:"+me()] = S.names[me()];
+  state.prints.forEach(function(p){ o["p:"+p.id]=tidy(p); });
+  return o;
+}
+function changes(){
+  var now=locals(), out=[], id, blank=blankPrint();
+  for(id in now){
+    var b=S.base[id];
+    if(!b){
+      // B's untouched default rates must not become the shared ones, and an
+      // untouched "New print" isn't worth sending until something is typed in it
+      if(id==="rates" && me()!=="a") continue;
+      if(id.indexOf("p:")===0 && sameButIds(now[id], blank)) continue;
+      out.push({id:id, base:0, data:now[id]});
+    } else if(b.d!==JSON.stringify(now[id])) out.push({id:id, base:b.r, data:now[id]});
+  }
+  for(id in S.base) if(id.indexOf("p:")===0 && S.base[id].d!==null && !now[id])
+    out.push({id:id, base:S.base[id].r, data:null});
+  return out;
+}
+
+function pick(b, mine, theirs){ return JSON.stringify(mine)===JSON.stringify(b) ? theirs : mine; }
+function mergeFields(b, mine, theirs){
+  var o={}; for(var k in theirs) o[k]=pick(b[k], mine[k], theirs[k]); return o;
+}
+function mergePrint(b, mine, theirs){
+  function index(p){ var o={}; p.layouts.forEach(function(L){ o[L.id]=L; }); return o; }
+  var bi=index(b), mi=index(mine), ti=index(theirs), ls=[];
+  theirs.layouts.forEach(function(L){
+    if(!bi[L.id]) ls.push(mi[L.id] || L);                              // they added it
+    else if(mi[L.id]) ls.push(mergeFields(bi[L.id], mi[L.id], L));     // still in both
+  });
+  mine.layouts.forEach(function(L){ if(!bi[L.id] && !ti[L.id]) ls.push(L); });  // I added it
+  return { name:pick(b.name, mine.name, theirs.name), finish:pick(b.finish, mine.finish, theirs.finish),
+           layouts: ls.length ? ls : theirs.layouts };
+}
+
+// take one record from the server; true if anything on this page changed
+function take(rec){
+  var id=rec.id, b=S.base[id], theirs=rec.data, had=b && b.d!==null ? JSON.parse(b.d) : null;
+  if(b && rec.rev<=b.r) return false;
+  S.base[id]={ r:rec.rev, d:theirs===null ? null : JSON.stringify(theirs) };
+
+  if(id==="rates"){
+    var mineR=tidyRates(state.rates), next=had ? mergeFields(had, mineR, theirs) : theirs;
+    if(JSON.stringify(tidyRates(next))===JSON.stringify(mineR)) return false;
+    for(var k in mineR) if(typeof next[k]==="number") state.rates[k]=next[k];
+    return true;
+  }
+  if(id.indexOf("name:")===0){
+    var w=id.slice(5), n=String(theirs||"");
+    if(w===me() && S.names[w] && S.names[w]!==(had||"")) return false;  // I'm changing it
+    if(S.names[w]===n) return false;
+    S.names[w]=n; return true;
+  }
+  var p=byId(id.slice(2)), mine=p ? tidy(p) : null;
+  if(theirs===null){
+    if(!p || (had && JSON.stringify(mine)!==JSON.stringify(had))) return false;  // I was editing it: keep mine
+    state.prints=state.prints.filter(function(q){ return q!==p; });
+    return true;
+  }
+  if(!p){
+    if(had && JSON.stringify(theirs)===JSON.stringify(had)) return false;
+    p={ id:id.slice(2), selLayout:null, layouts:[] };
+    fill(p, theirs); state.prints.push(p); sortPrints();
+    return true;
+  }
+  var merged=had ? mergePrint(had, mine, theirs) : theirs;
+  if(JSON.stringify(merged)===JSON.stringify(mine)) return false;
+  fill(p, merged);
+  return true;
+}
+
+function setStatus(s){ status=s; renderFoot(); }
+function syncSoon(ms){ clearTimeout(syncTimer); syncTimer=setTimeout(sync, ms); if(ms<POLL && S.joined && !fails) setStatus("saving"); }
+
+function post(list, keepalive){
+  return fetch(SYNC_URL, { method:"POST", keepalive:!!keepalive,
+    headers:{ "Authorization":"Bearer "+S.code, "Content-Type":"application/json" },
+    body:JSON.stringify({ since:S.rev, changes:list }) });
+}
+function sync(){
+  clearTimeout(syncTimer);
+  if(!S.code || busy) return Promise.resolve();
+  busy=true;
+  var list=S.joined ? changes() : [], sent={}, wait=POLL;
+  list.forEach(function(c){ sent[c.id]=c.data===null ? null : JSON.stringify(c.data); });
+  return post(list).then(function(res){
+    if(!res.ok){ var e=new Error("sync "+res.status); e.code=res.status; throw e; }
+    return res.json();
+  }).then(function(r){
+    var first=!S.joined, changed=first, sel=state.sel;
+    S.me=r.me;
+    r.ok.forEach(function(o){ S.base[o.id]={ r:o.rev, d:sent[o.id] }; });
+    if(first && r.records.some(function(x){ return x.id.indexOf("p:")===0 && x.data; })){
+      // joining a list that already exists: leave the untouched example behind
+      var seed=seedPrint(), blank=blankPrint();
+      state.prints=state.prints.filter(function(p){ return !sameButIds(p,seed) && !sameButIds(p,blank); });
+    }
+    r.records.forEach(function(x){ if(take(x)) changed=true; });
+    S.rev=r.rev; S.joined=true; fails=0;
+    if(!state.prints.length) state.prints=[blankPrint()];
+    if(!byId(state.sel)) state.sel=state.prints[0].id;
+    store();
+    var left=changes().length;
+    if(left && (first || r.ok.length || r.records.length)) wait=300;
+    status=left ? "saving" : "ok";
+    if(changed) refresh(sel!==state.sel); else renderFoot();
+  }).catch(function(e){
+    fails++;
+    if(e.code===401){ wait=0; setStatus("badcode"); }
+    else { wait=Math.min(60000, POLL*Math.pow(2, fails-1)); setStatus("offline"); }
+    if(!S.joined) throw e;
+  }).finally(function(){
+    busy=false;
+    if(wait && S.joined && !document.hidden){ clearTimeout(syncTimer); syncTimer=setTimeout(sync, wait); }
+  });
+}
+
+// redraw after someone else's change without disturbing the box being typed in:
+// everything around it updates now, and the box itself once it loses focus
+function refresh(force){
+  var a=document.activeElement;
+  if(force || !a || a.tagName!=="INPUT" || !a.closest(".main")) return renderAll();
+  needFull=true;
+  var typed=a.value, from=null, to=null;
+  try{ from=a.selectionStart; to=a.selectionEnd; }catch(e){}
+  renderList(); renderMain(); renderFoot();
+  if(a.value!==typed){
+    a.value=typed;
+    if(from!==null) try{ a.setSelectionRange(from, to); }catch(e){}
+  }
+  if(!a.closest("#rates")) renderRates();
+  if(!a.closest("#layouts")) renderLayouts(current());
+  else current().layouts.forEach(function(L){
+    document.querySelectorAll('#layouts input[data-lid="'+L.id+'"]').forEach(function(i){
+      if(i!==a && i.value!==String(L[i.dataset.key])) i.value=L[i.dataset.key];
+    });
+  });
+}
+
+function renderFoot(){
+  function $(i){ return document.getElementById(i); }
+  $("foot-local").classList.toggle("hid", S.joined);
+  $("foot-sync").classList.toggle("hid", !S.joined);
+  if(!S.joined) return;
+  $("syncdot").className="dot"+(status==="ok" ? " on" : status==="offline"||status==="badcode" ? " bad" : "");
+  var msg={ ok:"Synced", saving:"Saving\u2026", offline:"Can\u2019t reach sync. Changes are kept here.",
+            badcode:"This invite link no longer works." }[status] || "Connecting\u2026";
+  if($("syncmsg").textContent!==msg) $("syncmsg").textContent=msg;
+  if(document.activeElement!==$("myname")) $("myname").value=S.names[me()];
+  $("partner").textContent=partnerName() ? "Sharing with "+partnerName() : "The other person hasn\u2019t joined yet.";
+}
+
+function codeFrom(text){ var m=/(?:#join=|^\s*)([A-Za-z0-9_-]{20,64})\s*$/.exec(text||""); return m ? m[1] : null; }
+
+function wireSync(){
+  function $(i){ return document.getElementById(i); }
+  var dlg=$("joindlg"), invite=null, asking="link";
+
+  function show(what){
+    asking=what;
+    $("joinlinkrow").classList.toggle("hid", what!=="link");
+    $("joinnamerow").classList.toggle("hid", what!=="name");
+    $("joincancel").classList.toggle("hid", what==="name");
+    $("jointitle").textContent={ link:"Join with an invite link", confirm:"Share prints on this device?", name:"What\u2019s your name?" }[what];
+    $("joinnote").textContent=what==="name"
+      ? "The other person sees this next to your share of the profit. You can change it later."
+      : "Prints and rates stay the same for both of you. Prints already saved in this browser are added to the shared list.";
+    $("joingo").textContent=what==="name" ? "Save name" : "Join";
+    $("joinmsg").textContent="";
+    if(!dlg.open) dlg.showModal();
+    if(what!=="confirm") $(what==="name" ? "joinname" : "joinlink").focus();
+  }
+  function join(code){
+    $("joingo").disabled=true;
+    try{ if(!localStorage.getItem(KEY+".before-sync")) localStorage.setItem(KEY+".before-sync", localStorage.getItem(KEY)||""); }catch(e){}
+    S={ code:code, me:null, joined:false, rev:0, names:{a:"",b:""}, base:{} };
+    fails=0;
+    sync().then(function(){
+      if(S.names[me()]) dlg.close(); else show("name");
+    }, function(e){
+      S.code=null;
+      $("joinmsg").textContent=e.code===401 ? "That link isn\u2019t valid." : "Couldn\u2019t connect. Try again.";
+    }).then(function(){ $("joingo").disabled=false; });
+  }
+
+  $("joinform").addEventListener("submit", function(e){
+    e.preventDefault();
+    if(asking==="name"){
+      var n=$("joinname").value.trim();
+      if(!n){ $("joinmsg").textContent="Type a name first."; return; }
+      S.names[me()]=n; dlg.close(); save(); renderAll();
+      return;
+    }
+    var code=asking==="confirm" ? invite : codeFrom($("joinlink").value);
+    if(!code){ $("joinmsg").textContent="That isn\u2019t an invite link."; return; }
+    join(code);
+  });
+  $("joincancel").addEventListener("click", function(){ dlg.close(); });
+  $("joinbtn").addEventListener("click", function(){ show("link"); });
+
+  $("myname").addEventListener("change", function(){
+    var n=this.value.trim();
+    if(n){ S.names[me()]=n; save(); } else this.value=S.names[me()];
+  });
+  $("mylink").addEventListener("click", function(){
+    var btn=this, link=location.origin+location.pathname+"#join="+S.code, was="Copy link for my other devices";
+    function said(t){ btn.textContent=t; setTimeout(function(){ btn.textContent=was; }, 2500); }
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(link).then(function(){ said("Copied. It signs in as you."); }, function(){ prompt("Your link", link); });
+    else prompt("Your link", link);
+  });
+
+  document.addEventListener("focusout", function(){
+    setTimeout(function(){
+      var a=document.activeElement;
+      if(needFull && !(a && a.tagName==="INPUT" && a.closest(".main"))) renderAll();
+    }, 150);  // long enough for a click that caused the blur to land first
+  });
+  function wake(){ if(S.joined && !document.hidden) sync(); }
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden) return wake();
+    clearTimeout(syncTimer);
+    var list=S.joined ? changes() : [];
+    if(list.length) post(list, true).catch(function(){});  // last chance if the tab is being closed
+  });
+  window.addEventListener("online", wake);
+
+  function fromHash(){
+    var c=/^#join=/.test(location.hash) ? codeFrom(location.hash) : null;
+    if(!c) return;
+    history.replaceState(null, "", location.pathname+location.search);  // keep the code out of view
+    if(S.joined && c===S.code) return;
+    invite=c; show("confirm");
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+  if(S.joined){ sync(); if(!S.names[me()] && !dlg.open) show("name"); }
+}
+
+try{
+  var kept=JSON.parse(localStorage.getItem(SYNC_KEY)||"null");
+  if(kept && kept.code && kept.joined && kept.base && kept.names) S=kept;
+}catch(e){}
+load(); wire(); renderAll(); wireSync();
 })();
 </script>
 </body>

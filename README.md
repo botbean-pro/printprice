@@ -124,13 +124,14 @@ goes to the nearest tidy step (₹10 on a big pot, down to ₹1 on a small one)
 and you take the remainder, so the two always add back
 to the real total rather than each being rounded and drifting apart.
 
-**The cost money goes to whoever paid it.** Filament, power and printer wear come
-out of the price first and go to the first person, who owns the printer. The web
-page shows both the earnings and the actual cash each person ends up with.
-
-**Labour is paid before the split, not out of it.** Whoever pulls the supports
-gets paid for that time first; only what's left over is profit to divide. That
-way the person doing the boring work isn't quietly subsidising the other one.
+**The raw cost goes back first, prep time included.** Filament, power, printer
+wear and the hands-on time come out of the price before anything is split, and go
+to the first person, who owns the printer and does the work. Only what's left is
+profit to divide, so the web page's take-home figures are profit alone. If the
+second person does some of the hands-on work (`mywork` under 100), that part of
+the labour money is theirs. The page also shows the actual cash each person ends
+up with. (The CLI still counts labour inside each person's figure; the cash is
+the same.)
 
 ## Rates
 

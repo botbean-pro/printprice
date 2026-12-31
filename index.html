@@ -824,13 +824,14 @@ function renderMain(){
     steps.appendChild(b);
   });
 
-  // the pot is everything the two of you share: profit plus the labour money
-  var pot = profit + labourUnit;
+  // Only profit is shared. The raw cost, A's hands-on time included, goes back to
+  // A; any of that work B did (see "Work you do") is paid to B on top of their share.
+  var pot = profit + bLab;
   // B's share is always the rounded one, whoever is looking, so both people
   // see the same two amounts
   var step = niceStep(pot, r.round);
   var split = splitPay(pot, pot > 0 ? (bCut+bLab)/pot : 0, step);
-  var odd = split.mine - (aCut + aLab);
+  var odd = split.mine - aCut;
   var iAmA = me()==="a", them = other();
   var pay = iAmA ? split : { mine:split.theirs, theirs:split.mine };
 
@@ -848,33 +849,31 @@ function renderMain(){
     var b1=document.createElement("b"); b1.textContent=inr(pay.mine); line.appendChild(b1);
     line.appendChild(document.createTextNode(", "+(partnerName() || "your friend")+" "));
     var b2=document.createElement("b"); b2.textContent=inr(pay.theirs); line.appendChild(b2);
-    line.appendChild(document.createTextNode(" — " + inr(pot) + " to share on each one: "
-      + inr(profit) + " profit"
-      + (labourUnit>0.005 ? " plus " + inr(labourUnit) + " of labour" : "") + "."));
-    var sp=document.createElement("span");
-    sp.textContent = (step && Math.abs(odd) >= 0.5
-        ? (iAmA ? "Their" : "Your") + " share rounded to the nearest " + inr(step) + ", so "
-          + (iAmA ? (odd > 0 ? "you keep an extra " : "you hand over ")
-                  : them + (odd > 0 ? " keeps an extra " : " hands over "))
-          + inr(Math.abs(odd)) + ". "
-        : "")
-      + (labourUnit>0.005
-        ? (Math.round((r.setup/c.qty + p.finish)*10)/10)
-          + " min of hands-on work a part, paid out of cost before the profit is split."
-        : "");
-    line.appendChild(sp);
-    // The rest of the price pays for making it, and that always goes to person A,
+    var theirName = partnerName() || "your friend";
+    line.appendChild(document.createTextNode(" — " + inr(profit) + " profit to share on each one"
+      + (bLab>0.005 ? ", plus " + inr(bLab) + " to " + (iAmA ? theirName : "you") + " for hands-on work" : "") + "."));
+    if(step && Math.abs(odd) >= 0.5){
+      var sp=document.createElement("span");
+      sp.textContent = (iAmA ? "Their" : "Your") + " share rounded to the nearest " + inr(step) + ", so "
+        + (iAmA ? (odd > 0 ? "you keep an extra " : "you hand over ")
+                : them + (odd > 0 ? " keeps an extra " : " hands over "))
+        + inr(Math.abs(odd)) + ".";
+      line.appendChild(sp);
+    }
+    // Everything else in the price is raw cost, and that always goes to person A,
     // who buys the filament and owns the printer. Taken as what's left of the
     // rounded amounts so the figures on screen add up to the price exactly.
     var aCash = Math.round(price) - Math.round(split.theirs);
     var making = aCash - Math.round(split.mine);
     if(making > 0){
-      var cash=document.createElement("span"), theirName=partnerName() || "your friend";
-      var cb=document.createElement("b"); cb.textContent=inr(making);
+      var cash=document.createElement("span"), cb=document.createElement("b");
+      cb.textContent=inr(making);
       cash.appendChild(document.createTextNode("The other "));
       cash.appendChild(cb);
-      cash.appendChild(document.createTextNode(" covers filament, power and printer wear, and goes to "
-        + (iAmA ? "you" : theirName) + ". Cash from the " + inr(price) + ": "
+      cash.appendChild(document.createTextNode(" is the " + (bLab>0.005 ? "rest of the " : "") + "raw cost and goes to "
+        + (iAmA ? "you" : theirName) + ": filament, power, printer wear"
+        + (aLab>0.005 ? " and " + inr(aLab) + " for " + (Math.round((r.setup/c.qty + p.finish)*myW*10)/10) + " min of hands-on work" : "")
+        + ". Cash from the " + inr(price) + ": "
         + (iAmA ? "you " + inr(aCash) + ", " + theirName + " " + inr(split.theirs)
                 : "you " + inr(split.theirs) + ", " + theirName + " " + inr(aCash)) + "."));
       line.appendChild(cash);

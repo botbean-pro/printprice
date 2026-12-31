@@ -124,6 +124,10 @@ goes to the nearest tidy step (₹10 on a big pot, down to ₹1 on a small one)
 and you take the remainder, so the two always add back
 to the real total rather than each being rounded and drifting apart.
 
+**The cost money goes to whoever paid it.** Filament, power and printer wear come
+out of the price first and go to the first person, who owns the printer. The web
+page shows both the earnings and the actual cash each person ends up with.
+
 **Labour is paid before the split, not out of it.** Whoever pulls the supports
 gets paid for that time first; only what's left over is profit to divide. That
 way the person doing the boring work isn't quietly subsidising the other one.

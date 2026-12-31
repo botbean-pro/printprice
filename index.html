@@ -863,6 +863,22 @@ function renderMain(){
           + " min of hands-on work a part, paid out of cost before the profit is split."
         : "");
     line.appendChild(sp);
+    // The rest of the price pays for making it, and that always goes to person A,
+    // who buys the filament and owns the printer. Taken as what's left of the
+    // rounded amounts so the figures on screen add up to the price exactly.
+    var aCash = Math.round(price) - Math.round(split.theirs);
+    var making = aCash - Math.round(split.mine);
+    if(making > 0){
+      var cash=document.createElement("span"), theirName=partnerName() || "your friend";
+      var cb=document.createElement("b"); cb.textContent=inr(making);
+      cash.appendChild(document.createTextNode("The other "));
+      cash.appendChild(cb);
+      cash.appendChild(document.createTextNode(" covers filament, power and printer wear, and goes to "
+        + (iAmA ? "you" : theirName) + ". Cash from the " + inr(price) + ": "
+        + (iAmA ? "you " + inr(aCash) + ", " + theirName + " " + inr(split.theirs)
+                : "you " + inr(split.theirs) + ", " + theirName + " " + inr(aCash)) + "."));
+      line.appendChild(cash);
+    }
     th.appendChild(line);
   } else { th.textContent=""; th.style.display="none"; }
 
